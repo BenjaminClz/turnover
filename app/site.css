@@ -259,4 +259,8 @@
 /* Information cookies : une carte discrète, pas un bandeau pleine largeur ------------------ */
 .ts-cookie { position: fixed; right: 20px; bottom: 20px; z-index: 500; display: flex; align-items: center; gap: 16px; max-width: 440px; padding: 14px 16px; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow-pop); font-size: 13px; line-height: 1.5; color: var(--text-2); }
 .ts-cookie a { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
-@media (max-width: 640px) { .ts-cookie { left: 12px; right: 12px; bottom: 12px; max-width: none; } }
+/* Au-dessus de la barre « Postuler » des pages publiques, à côté de la bulle Messages dans l'application */
+body:has(.pj-cta-bar) .ts-cookie { bottom: calc(96px + env(safe-area-inset-bottom)); }
+body:has(.tv-msg-fab) .ts-cookie { right: 96px; }
+@media (max-width: 640px) { .ts-cookie { left: 12px; right: 12px; bottom: 12px; max-width: none; }
+  body:has(.tv-msg-fab) .ts-cookie { right: 12px; bottom: 86px; } }

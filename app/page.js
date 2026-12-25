@@ -116,7 +116,7 @@ export default async function HomePage() {
           </div>
         </section>
 
-        <Photo name="victoire" className="ts-band" position="50% 58%" />
+        <Photo name="fete" className="ts-band" position="50% 70%" />
 
         <section className="ts-sec ts-sec-chalk" id="clubs">
           <div className="ts-wrap ts-split ts-split-rev">
@@ -126,7 +126,7 @@ export default async function HomePage() {
               <ul className="ts-points">
                 <li>Les candidats t’écrivent dans la messagerie, profil à l’appui.</li>
                 <li>Cherche toi-même les joueurs par niveau et par distance.</li>
-                <li>Une annonce active et une candidature ouverte gratuitement. Au-delà, il y a Turnover Pro.</li>
+                <li>Une annonce active et une candidature ouverte gratuitement. Au‑delà, il y a Turnover Pro.</li>
               </ul>
               <div className="ts-cta"><a href="/inscription?role=club" className="tv-b ts-b-ink ts-b-xl">Inscrire mon club</a></div>
             </div>

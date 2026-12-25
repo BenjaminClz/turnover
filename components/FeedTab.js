@@ -7,6 +7,7 @@ import { avatarUrl } from '@/components/AvatarUpload';
 import ConfirmDialog from '@/components/ConfirmDialog';
 import { ROLE_LABELS } from '@/lib/constants';
 import { SkeletonFeed } from '@/components/Skeleton';
+import { toWebImage, isHeicFile, isHeicPath, heicError } from '@/lib/heic';
 import HomeHero, { useHomeData, matchesMe } from '@/components/app/HomeHero';
 import { NUMEROS } from '@/lib/constants';
 import { needTitle, needSub } from '@/lib/needs';
@@ -126,6 +127,7 @@ export default function FeedTab({ user, profile, showToast, onContact, onViewGal
   const [composerText, setComposerText] = useState('');
   const [mediaFiles, setMediaFiles] = useState([]);
   const [publishing, setPublishing] = useState(false);
+  const [preparing, setPreparing] = useState(false); // conversion des photos d'iPhone
   const [uploadingMedia, setUploadingMedia] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
   const [menuPostId, setMenuPostId] = useState(null);
@@ -146,7 +148,10 @@ export default function FeedTab({ user, profile, showToast, onContact, onViewGal
       .order('created_at', { ascending: false })
       .limit(50);
     if (error) { showToast('Erreur de chargement du fil.'); setLoading(false); return; }
-    setPosts(postsData || []);
+    // Anciennes photos HEIC, illisibles hors Safari : masquées tant qu'elles ne sont pas converties
+    setPosts((postsData || [])
+      .map((p) => (Array.isArray(p.media) ? { ...p, media: p.media.filter((m) => !isHeicPath(m.url)) } : p))
+      .filter((p) => p.content || p.media_url || p.media?.length));
 
     const ids = (postsData || []).map((p) => p.id);
     if (ids.length > 0) {
@@ -182,7 +187,7 @@ export default function FeedTab({ user, profile, showToast, onContact, onViewGal
 
   useEffect(() => { load(); loadNetwork(); }, []);
 
-  const onSelectMedia = (e) => {
+  const onSelectMedia = async (e) => {
     const files = Array.from(e.target.files || []);
     e.target.value = '';
     if (files.length === 0) return;
@@ -191,7 +196,14 @@ export default function FeedTab({ user, profile, showToast, onContact, onViewGal
       return;
     }
     const valid = [];
-    for (const file of files) {
+    setComposerOpen(true);
+    setPreparing(true);
+    for (const original of files) {
+      let file = original;
+      // Photo d'iPhone : convertie en JPEG pour être lisible partout
+      if (await isHeicFile(original)) {
+        try { file = await toWebImage(original); } catch { showToast(heicError(original.name)); continue; }
+      }
       if (!file.type.startsWith('image/') && !file.type.startsWith('video/')) {
         showToast(`${file.name} : type non supporté.`);
         continue;
@@ -203,7 +215,7 @@ export default function FeedTab({ user, profile, showToast, onContact, onViewGal
       valid.push({ file, url: URL.createObjectURL(file), type: file.type.startsWith('video') ? 'video' : 'image' });
     }
     setMediaFiles((prev) => [...prev, ...valid]);
-    setComposerOpen(true);
+    setPreparing(false);
   };
 
   const removeMediaAt = (i) => setMediaFiles((prev) => prev.filter((_, idx) => idx !== i));
@@ -358,7 +370,7 @@ export default function FeedTab({ user, profile, showToast, onContact, onViewGal
   const visiblePosts = feedTab === 'abonnements'
     ? posts.filter((p) => followingIds.has(p.author_id) || p.author_id === user.id)
     : posts;
-  const canPublish = (composerText.trim() || mediaFiles.length > 0) && !publishing;
+  const canPublish = (composerText.trim() || mediaFiles.length > 0) && !publishing && !preparing;
 
   const isClub = profile?.role === 'club';
   // Les annonces qui correspondent à mon profil passent devant
@@ -392,7 +404,7 @@ export default function FeedTab({ user, profile, showToast, onContact, onViewGal
               </button>
               <label className="fd-icon" style={{ marginLeft: 0, color: C.muted }} title="Ajouter des photos ou vidéos">
                 <Icon d={IMAGE} size={22} />
-                <input type="file" accept="image/*,video/*" multiple onChange={onSelectMedia} style={{ display: 'none' }} />
+                <input type="file" accept="image/*,video/*,.heic,.heif" multiple onChange={onSelectMedia} style={{ display: 'none' }} />
               </label>
             </div>
           ) : (
@@ -430,7 +442,7 @@ export default function FeedTab({ user, profile, showToast, onContact, onViewGal
                   <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 14, color: C.muted, cursor: 'pointer' }}>
                     <Icon d={IMAGE} size={18} />
                     Photos / vidéos
-                    <input type="file" accept="image/*,video/*" multiple onChange={onSelectMedia} style={{ display: 'none' }} />
+                    <input type="file" accept="image/*,video/*,.heic,.heif" multiple onChange={onSelectMedia} style={{ display: 'none' }} />
                   </label>
                   <div style={{ display: 'flex', gap: 8 }}>
                     <button onClick={closeComposer} disabled={publishing} style={{ background: 'transparent', color: C.muted, border: 'none', padding: '8px 12px', borderRadius: 8, fontWeight: 500, fontSize: 14, cursor: 'pointer' }}>
@@ -441,7 +453,7 @@ export default function FeedTab({ user, profile, showToast, onContact, onViewGal
                       disabled={!canPublish}
                       style={{ background: C.lime, color: C.ink, border: 'none', padding: '8px 18px', borderRadius: 8, fontWeight: 600, fontSize: 14, cursor: canPublish ? 'pointer' : 'default', opacity: canPublish ? 1 : 0.5 }}
                     >
-                      {uploadingMedia ? 'Envoi des médias…' : publishing ? 'Publication…' : 'Publier'}
+                      {preparing ? 'Préparation des photos…' : uploadingMedia ? 'Envoi des médias…' : publishing ? 'Publication…' : 'Publier'}
                     </button>
                   </div>
                 </div>

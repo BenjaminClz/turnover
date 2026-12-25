@@ -172,7 +172,7 @@ export default function SearchTab({ user, viewerRole, showToast, onContact, onVi
   return (
     <div>
       <AppHero
-        compact photo="melee" position="50% 48%"
+        compact photo="touche" position="50% 30%"
         title={isClub ? 'Trouve ton prochain joueur' : 'Trouve ton prochain club'}
         lead="Indique ta ville, les résultats s’affichent du plus proche au plus loin."
       >

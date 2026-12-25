@@ -11,6 +11,7 @@ import PlayerCard from '@/components/PlayerCard';
 import ProfileMediaGrid from '@/components/ProfileMediaGrid';
 import SearchMap from '@/components/SearchMap';
 import { geocodeAdresse } from '@/lib/geo';
+import { isHeicPath } from '@/lib/heic';
 import { nationalites } from '@/lib/nationalites';
 import { SkeletonProfile } from '@/components/Skeleton';
 import { ProfileHeader } from '@/components/app/blocks';
@@ -154,7 +155,7 @@ export default function ProfilePage({ targetUserId, currentUserId, onBack, onCon
         supabase.from('gallery_items').select('*').eq('owner_id', targetUserId).order('created_at', { ascending: false }),
         supabase.from('posts').select('*').eq('author_id', targetUserId).order('created_at', { ascending: false }).limit(5),
       ]);
-      setGalleryItems((gallery || []).map((it) => ({ ...it, url: supabase.storage.from('gallery').getPublicUrl(it.file_path).data.publicUrl })));
+      setGalleryItems((gallery || []).filter((it) => !isHeicPath(it.file_path)).map((it) => ({ ...it, url: supabase.storage.from('gallery').getPublicUrl(it.file_path).data.publicUrl })));
       setRecentPosts(posts || []);
 
       if (p.role === 'joueur') {

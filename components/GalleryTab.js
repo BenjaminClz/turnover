@@ -7,6 +7,7 @@ import { avatarUrl } from '@/components/AvatarUpload';
 import { ROLE_LABELS } from '@/lib/constants';
 import { SkeletonGrid } from '@/components/Skeleton';
 import { Icon } from '@/components/icons';
+import { toWebImage, isHeicFile, isHeicPath, heicError } from '@/lib/heic';
 
 const BUCKET = 'gallery';
 const MAX_FILE_BYTES = 20 * 1024 * 1024; // 20 Mo par fichier
@@ -78,7 +79,8 @@ export default function GalleryTab({
       .order('created_at', { ascending: false });
     if (error) { showToast('Erreur de chargement de la galerie.'); setLoading(false); return; }
 
-    const base = (data || []).map((it) => ({
+    // Un visiteur ne voit pas les photos HEIC pas encore converties ; leur auteur, si
+    const base = (data || []).filter((it) => !readOnly || !isHeicPath(it.file_path)).map((it) => ({
       ...it,
       url: supabase.storage.from(BUCKET).getPublicUrl(it.file_path).data.publicUrl,
       likeCount: 0, likedByMe: false, comments: [],
@@ -119,7 +121,12 @@ export default function GalleryTab({
     const files = Array.from(fileList || []);
     if (files.length === 0) return;
     setUploading(true);
-    for (const file of files) {
+    for (const original of files) {
+      let file = original;
+      // Photo d'iPhone : convertie en JPEG pour être lisible partout
+      if (await isHeicFile(original)) {
+        try { file = await toWebImage(original); } catch { showToast(heicError(original.name)); continue; }
+      }
       const isImage = file.type.startsWith('image/');
       const isVideo = file.type.startsWith('video/');
       if (!isImage && !isVideo) { showToast(`${file.name} : type non supporté.`); continue; }
@@ -138,6 +145,37 @@ export default function GalleryTab({
     }
     setUploading(false);
     if (fileInputRef.current) fileInputRef.current.value = '';
+    load();
+  };
+
+  // Anciennes photos envoyées en HEIC, avant la conversion automatique
+  const heicItems = readOnly ? [] : items.filter((it) => isHeicPath(it.file_path));
+  const convertOldPhotos = async () => {
+    setUploading(true);
+    let done = 0;
+    const { data: posts } = await supabase.from('posts').select('id, media').eq('author_id', userId);
+    for (const item of heicItems) {
+      try {
+        const blob = await (await fetch(item.url)).blob();
+        const file = await toWebImage(new File([blob], item.file_path.split('/').pop(), { type: 'image/heic' }));
+        const path = `${userId}/${Date.now()}_${Math.random().toString(36).slice(2, 8)}.jpg`;
+        const { error: uploadError } = await supabase.storage.from(BUCKET).upload(path, file);
+        if (uploadError) throw uploadError;
+        // .select() : sans droit de modification, Supabase ne renvoie pas d'erreur mais zéro ligne
+        const { data, error } = await supabase.from('gallery_items').update({ file_path: path }).eq('id', item.id).select('id');
+        if (error || !data?.length) { await supabase.storage.from(BUCKET).remove([path]); throw error || new Error('Modification refusée'); }
+        // La même photo a pu être publiée dans le fil : on y remplace aussi le lien
+        const newUrl = supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+        for (const post of posts || []) {
+          if (!post.media?.some((m) => m.url === item.url)) continue;
+          post.media = post.media.map((m) => (m.url === item.url ? { ...m, url: newUrl } : m));
+          await supabase.from('posts').update({ media: post.media }).eq('id', post.id);
+        }
+        done += 1;
+      } catch (err) { console.error('Conversion HEIC :', err); }
+    }
+    setUploading(false);
+    showToast(done === heicItems.length ? 'Photos converties.' : "La conversion n'a pas abouti pour toutes les photos. Supprime celles qui restent, puis ajoute-les à nouveau.");
     load();
   };
 
@@ -246,6 +284,15 @@ export default function GalleryTab({
     />
   );
 
+  const heicNotice = heicItems.length > 0 && !loading && (
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, padding: '14px 16px', marginBottom: 16, border: '1px solid var(--line)', borderLeft: '3px solid var(--lime)', borderRadius: 8, background: 'var(--bg)' }}>
+      <span style={{ fontSize: 14, color: 'var(--text-2)', flex: '1 1 240px' }}>
+        {heicItems.length > 1 ? `${heicItems.length} photos sont au format iPhone et ne s'affichent` : "1 photo est au format iPhone et ne s'affiche"} pas sur tous les appareils.
+      </span>
+      <button type="button" className="tv-b tv-b-secondary tv-b-sm" onClick={convertOldPhotos} disabled={uploading}>{uploading ? 'Conversion…' : 'Convertir'}</button>
+    </div>
+  );
+
   const grid = loading ? (
     <SkeletonGrid />
   ) : items.length === 0 ? (
@@ -256,6 +303,8 @@ export default function GalleryTab({
         <button key={item.id} onClick={() => setOpenIndex(i)} style={{ position: 'relative', display: 'block', borderRadius: 8, overflow: 'hidden', border: '1px solid var(--line)', background: 'var(--bg)', cursor: 'pointer', padding: 0 }}>
           {item.media_type === 'video' ? (
             <video src={item.url} muted style={{ width: '100%', height: 'auto', display: 'block' }} />
+          ) : isHeicPath(item.file_path) ? (
+            <span style={{ display: 'grid', placeItems: 'center', aspectRatio: '1', padding: 12, fontSize: 13, color: 'var(--muted)' }}>Photo à convertir</span>
           ) : (
             <img src={item.url} alt="" style={{ width: '100%', height: 'auto', display: 'block' }} />
           )}
@@ -279,7 +328,7 @@ export default function GalleryTab({
   );
 
   const uploadInput = (
-    <input ref={fileInputRef} type="file" accept="image/*,video/*" multiple onChange={(e) => handleFiles(e.target.files)} style={{ display: 'none' }} id="gallery-upload-input" />
+    <input ref={fileInputRef} type="file" accept="image/*,video/*,.heic,.heif" multiple onChange={(e) => handleFiles(e.target.files)} style={{ display: 'none' }} id="gallery-upload-input" />
   );
 
   const likersModalEl = likersModal && (
@@ -330,6 +379,7 @@ export default function GalleryTab({
           )}
         </div>
         {!readOnly && <p style={{ fontSize: 13, color: 'var(--muted)', marginBottom: 18 }}>{description}</p>}
+        {heicNotice}
         {grid}
         {lightbox}
         {likersModalEl}
@@ -357,6 +407,7 @@ export default function GalleryTab({
         </div>
       )}
 
+      {heicNotice}
       {grid}
       {lightbox}
       {likersModalEl}

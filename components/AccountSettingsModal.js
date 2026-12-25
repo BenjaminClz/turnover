@@ -12,7 +12,10 @@ export default function AccountSettingsModal({ open, profile, onClose, showToast
   const [prenom, setPrenom] = useState('');
   const [telephone, setTelephone] = useState('');
   const [adresse, setAdresse] = useState('');
+  const [emailMessages, setEmailMessages] = useState(true);
+  const [emailOffres, setEmailOffres] = useState(true);
   const [saving, setSaving] = useState(false);
+  const hasEmailPrefs = typeof profile?.email_messages === 'boolean';
 
   useEffect(() => {
     if (!open || !profile) return;
@@ -20,6 +23,8 @@ export default function AccountSettingsModal({ open, profile, onClose, showToast
     setPrenom(profile.prenom || '');
     setTelephone(profile.telephone || '');
     setAdresse(profile.adresse || '');
+    setEmailMessages(profile.email_messages !== false);
+    setEmailOffres(profile.email_offres !== false);
   }, [open, profile]);
 
   useEffect(() => {
@@ -58,7 +63,11 @@ export default function AccountSettingsModal({ open, profile, onClose, showToast
       payload.longitude = geo.longitude;
     }
 
-    const { error } = await supabase.from('profiles').update(payload).eq('id', profile.id);
+    // Le téléphone est rangé aussitôt dans la table privée (voir migration 18)
+    let { error } = await supabase.from('profiles').update(payload).eq('id', profile.id);
+    if (!error && hasEmailPrefs) {
+      ({ error } = await supabase.from('profils_prives').update({ email_messages: emailMessages, email_offres: emailOffres }).eq('id', profile.id));
+    }
     setSaving(false);
     if (error) {
       showToast(`Erreur : ${error.message}`);
@@ -90,13 +99,22 @@ export default function AccountSettingsModal({ open, profile, onClose, showToast
               </Field>
             </div>
           )}
-          <Field label="Téléphone">
+          <Field label="Téléphone" hint="Jamais montré aux autres membres.">
             <TextInput type="tel" value={telephone} onChange={(e) => setTelephone(e.target.value)} required />
           </Field>
           {isClub && (
             <Field label="Adresse des locaux" hint="Adresse complète, ex. « 12 rue du Stade, Annemasse ».">
               <TextInput value={adresse} onChange={(e) => setAdresse(e.target.value)} required />
             </Field>
+          )}
+          {hasEmailPrefs && (
+            <fieldset className="ta-checks">
+              <legend>Me prévenir par e-mail</legend>
+              <label><input type="checkbox" checked={emailMessages} onChange={(e) => setEmailMessages(e.target.checked)} />Quand je reçois un message</label>
+              {profile.role === 'joueur' && (
+                <label><input type="checkbox" checked={emailOffres} onChange={(e) => setEmailOffres(e.target.checked)} />Le lundi, si un club cherche mon poste</label>
+              )}
+            </fieldset>
           )}
           <div style={{ display: 'flex', gap: 12, marginTop: 8 }}>
             <PrimaryButton type="submit" disabled={saving} style={{ width: 'auto', flex: 1 }}>

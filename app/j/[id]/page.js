@@ -1,4 +1,5 @@
 import { nationalites } from '@/lib/nationalites';
+import { contactQuery } from '@/lib/candidature';
 import { PUBLIC_CSS, Icon, Section, PublicHeader, PhotoGrid, CtaBar, publicUrl, initials, supaGet, fetchGallery } from '@/lib/publicPage';
 
 const nomNationalite = (code) => nationalites.find((n) => n.code === code)?.nom || code;
@@ -131,7 +132,7 @@ export default async function PublicPlayerPage({ params }) {
         )}
       </main>
 
-      <CtaBar title={`Intéressé par ${prenom} ?`} subtitle="Crée ton compte club en 2 minutes pour le contacter." label={`Contacter ${prenom}`} />
+      <CtaBar title={`Intéressé par ${prenom} ?`} subtitle="Crée ton compte club en 2 minutes pour le contacter." label={`Contacter ${prenom}`} href={`/inscription${contactQuery({ role: 'club', contact: player.owner_id })}`} />
     </>
   );
 }

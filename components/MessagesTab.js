@@ -49,6 +49,7 @@ export default function MessagesTab({ user, profile, setUnreadCount, pendingConv
   useEffect(() => {
     if (pendingConvTarget) {
       setActiveConvId(pendingConvTarget.conversationId);
+      if (pendingConvTarget.brouillon) setMsgInput(pendingConvTarget.brouillon);
       loadConversations().then(clearPendingConvTarget);
     }
   }, [pendingConvTarget]);
@@ -137,9 +138,9 @@ export default function MessagesTab({ user, profile, setUnreadCount, pendingConv
     if (!msgInput.trim() || !activeConvId) return;
     const content = msgInput.trim();
     setMsgInput('');
-    const { error } = await supabase.from('messages').insert({
+    const { data: sentMessage, error } = await supabase.from('messages').insert({
       conversation_id: activeConvId, sender_id: user.id, content,
-    });
+    }).select('id').single();
     if (error) {
       setMsgInput(content);
       showToast(error.message?.includes('Trop de messages') ? error.message : "Erreur lors de l'envoi du message.");
@@ -156,6 +157,13 @@ export default function MessagesTab({ user, profile, setUnreadCount, pendingConv
         body: content.length > 90 ? `${content.slice(0, 90)}…` : content,
         link_tab: 'messages',
       });
+      // Et par e-mail, s'il ne lit pas le message dans la minute (vérifié côté serveur)
+      const { data: { session } } = await supabase.auth.getSession();
+      fetch('/api/notify-message', {
+        method: 'POST', keepalive: true,
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token}` },
+        body: JSON.stringify({ messageId: sentMessage?.id }),
+      }).catch(() => {});
     }
   };
 

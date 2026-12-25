@@ -1,11 +1,6 @@
 export const dynamic = 'force-dynamic';
 
-import { createClient } from '@supabase/supabase-js';
-
-const supabaseAdmin = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL,
-  process.env.SUPABASE_SERVICE_ROLE_KEY
-);
+import { supabaseAdmin } from '@/lib/supabase-admin';
 
 export async function POST(request) {
   try {
@@ -37,6 +32,8 @@ export async function POST(request) {
     } catch {
       // non bloquant
     }
+
+    await supabaseAdmin.from('profils_prives').delete().eq('id', userId);
 
     // Supprime la ligne profile explicitement (si pas déjà en cascade)
     await supabaseAdmin.from('profiles').delete().eq('id', userId);

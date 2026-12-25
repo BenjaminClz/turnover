@@ -5,7 +5,7 @@ import { createClient } from '@/lib/supabase-client';
 import { Field, TextInput, PrimaryButton } from '@/components/ui';
 import PasswordInput from '@/components/auth/PasswordInput';
 
-export default function LoginForm() {
+export default function LoginForm({ suite = '/app', signupHref = '/inscription' }) {
   const supabase = createClient();
   const [mode, setMode] = useState('login'); // login | forgot | sent-reset
   const [email, setEmail] = useState('');
@@ -28,7 +28,7 @@ export default function LoginForm() {
       );
       return;
     }
-    window.location.href = '/app';
+    window.location.href = suite;
   };
 
   const handleForgot = async (e) => {
@@ -74,7 +74,7 @@ export default function LoginForm() {
   return (
     <form onSubmit={handleLogin}>
       <h1>Se connecter</h1>
-      <p className="ts-auth-sub">Pas encore de compte ? <a href="/inscription">Créer un compte</a></p>
+      <p className="ts-auth-sub">Pas encore de compte ? <a href={signupHref}>Créer un compte</a></p>
       {emailField}
       <Field label="Mot de passe">
         <PasswordInput required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />

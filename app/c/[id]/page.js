@@ -1,5 +1,7 @@
 import { PUBLIC_CSS, Icon, Section, PublicHeader, PhotoGrid, CtaBar, publicUrl, initials, supaGet, fetchGallery } from '@/lib/publicPage';
 import { describeNeed, needTitle, needSub } from '@/lib/needs';
+import { ROLES } from '@/lib/constants';
+import { contactQuery } from '@/lib/candidature';
 
 async function fetchClub(id) {
   const rows = await supaGet(`public_club_profiles?id=eq.${encodeURIComponent(id)}&select=*`);
@@ -39,6 +41,13 @@ export async function generateMetadata({ params }) {
     alternates: { canonical: `/c/${params.id}` },
   };
 }
+
+// Inscription avec le bon type de compte ; l'annonce est gardée jusqu'à la conversation avec le club
+const applyHref = (club, need) => `/inscription${contactQuery({
+  role: ROLES.some((r) => r.value === need?.besoin_type) ? need.besoin_type : 'joueur',
+  contact: club.id,
+  annonce: need?.id,
+})}`;
 
 const URGENT = 'Dès que possible';
 
@@ -110,7 +119,7 @@ export default async function PublicClubPage({ params }) {
           {needs.length === 0 ? (
             <p style={{ color: 'var(--muted)', fontSize: 14 }}>Ce club n'a pas d'annonce en ligne pour le moment. Suis-le sur Turnover pour être prévenu de ses prochains recrutements.</p>
           ) : (
-            <div style={{ display: 'grid', gap: 10 }}>
+            <div id="annonces" style={{ display: 'grid', gap: 10, scrollMarginTop: 90 }}>
               {needs.map((n) => (
                 <article key={n.id} className="tv-panel" style={{ padding: '18px 20px' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap' }}>
@@ -127,6 +136,7 @@ export default async function PublicClubPage({ params }) {
                     )}
                   </div>
                   {n.details && <p style={{ fontSize: 14, lineHeight: 1.6, color: 'var(--text-2)', marginTop: 12, whiteSpace: 'pre-line' }}>{n.details}</p>}
+                  {needs.length > 1 && <a href={applyHref(club, n)} className="tv-b tv-b-secondary" style={{ marginTop: 14 }}>Postuler</a>}
                 </article>
               ))}
             </div>
@@ -160,7 +170,8 @@ export default async function PublicClubPage({ params }) {
       <CtaBar
         title={needs.length ? `Une annonce t'intéresse ?` : `Envie de rejoindre ${club.nom} ?`}
         subtitle="Crée ton profil gratuitement et contacte le club en direct."
-        label={needs.length ? 'Postuler' : 'Contacter le club'}
+        label={needs.length > 1 ? 'Voir les annonces' : needs.length ? 'Postuler' : 'Contacter le club'}
+        href={needs.length > 1 ? '#annonces' : applyHref(club, needs[0])}
       />
     </>
   );

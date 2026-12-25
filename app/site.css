@@ -264,3 +264,8 @@ body:has(.pj-cta-bar) .ts-cookie { bottom: calc(96px + env(safe-area-inset-botto
 body:has(.tv-msg-fab) .ts-cookie { right: 96px; }
 @media (max-width: 640px) { .ts-cookie { left: 12px; right: 12px; bottom: 12px; max-width: none; }
   body:has(.tv-msg-fab) .ts-cookie { right: 12px; bottom: 86px; } }
+
+/* Rappel de l'annonce en haut de l'inscription */
+.ts-cible { display: grid; gap: 3px; margin: 0 0 28px; padding: 14px 16px; border-left: 3px solid var(--lime); background: var(--surface); font-size: 15px; line-height: 1.45; }
+.ts-cible strong { color: var(--text); }
+.ts-cible span { color: var(--muted); font-size: 14px; }

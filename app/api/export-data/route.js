@@ -1,11 +1,6 @@
 export const dynamic = 'force-dynamic';
 
-import { createClient } from '@supabase/supabase-js';
-
-const supabaseAdmin = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL,
-  process.env.SUPABASE_SERVICE_ROLE_KEY
-);
+import { supabaseAdmin } from '@/lib/supabase-admin';
 
 export async function GET(request) {
   try {
@@ -18,7 +13,7 @@ export async function GET(request) {
     const userId = authData.user.id;
     const userEmail = authData.user.email;
 
-    const [profile, playerListings, clubNeeds, staffListings, playerSearches, messages, conversations, recommendationsReceived, recommendationsWritten, favorites] = await Promise.all([
+    const [profile, playerListings, clubNeeds, staffListings, playerSearches, messages, conversations, recommendationsReceived, recommendationsWritten, favorites, privateData] = await Promise.all([
       supabaseAdmin.from('profiles').select('*').eq('id', userId).maybeSingle(),
       supabaseAdmin.from('player_listings').select('*').eq('owner_id', userId),
       supabaseAdmin.from('club_needs').select('*').eq('owner_id', userId),
@@ -29,12 +24,14 @@ export async function GET(request) {
       supabaseAdmin.from('recommendations').select('*').eq('target_id', userId),
       supabaseAdmin.from('recommendations').select('*').eq('author_id', userId),
       supabaseAdmin.from('favorites').select('*').eq('owner_id', userId),
+      supabaseAdmin.from('profils_prives').select('*').eq('id', userId).maybeSingle(),
     ]);
 
     const exportData = {
       export_genere_le: new Date().toISOString(),
       compte: { id: userId, email: userEmail },
       profil: profile.data,
+      informations_privees: privateData.data,
       profils_joueur: playerListings.data,
       annonces_club: clubNeeds.data,
       profils_staff: staffListings.data,

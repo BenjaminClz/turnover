@@ -1,12 +1,13 @@
-import { createClient } from '@supabase/supabase-js';
+import { supabaseAdmin } from '@/lib/supabase-admin';
 
 export const dynamic = 'force-dynamic';
 
+// Chaque jour : une vraie lecture, pour que Supabase ne mette pas le projet en pause
 export async function GET(req) {
-  if (req.headers.get('authorization') !== `Bearer ${process.env.CRON_SECRET}`) {
+  const secret = process.env.CRON_SECRET;
+  if (!secret || req.headers.get('authorization') !== `Bearer ${secret}`) {
     return new Response('Unauthorized', { status: 401 });
   }
-  const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY);
-  const { error } = await supabase.from('profiles').select('id').limit(1);
+  const { error } = await supabaseAdmin.from('profiles').select('id').limit(1);
   return Response.json({ ok: !error, error: error?.message ?? null }, { status: error ? 500 : 200 });
 }

@@ -43,7 +43,7 @@ const calculAge = (dateNaissance) => {
   return age;
 };
 
-export default function PlayersTab({ user, profile, showToast }) {
+export default function PlayersTab({ user, profile, showToast, onListingChange }) {
   const supabase = createClient();
   const [myListing, setMyListing] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -69,6 +69,7 @@ export default function PlayersTab({ user, profile, showToast }) {
       .maybeSingle();
     if (error) { showToast('Erreur de chargement.'); setLoading(false); return; }
     setMyListing(mine || null);
+    onListingChange?.(mine || null);
     if (mine) {
       setBasicForm({ ...emptyBasicForm, ...mine, distance: String(mine.distance) });
       setDetailsForm({

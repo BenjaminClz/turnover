@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useState, useEffect } from 'react';
+import { Suspense, useState, useEffect, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useUser } from '@/lib/use-user';
 import { createClient } from '@/lib/supabase-client';
@@ -22,6 +22,8 @@ import UserMenu from '@/components/UserMenu';
 import AccountSettingsModal from '@/components/AccountSettingsModal';
 import ConfirmDialog from '@/components/ConfirmDialog';
 import { isProfileComplete } from '@/lib/profile-completion';
+import { cleanId, saveCandidature, readCandidature, clearCandidature } from '@/lib/candidature';
+import { describeNeed, needTitle } from '@/lib/needs';
 import { Icon } from '@/components/icons';
 
 const ROLE_HOME_TAB = {
@@ -76,14 +78,28 @@ function AppPageInner() {
   const [confirmDeleteAccount, setConfirmDeleteAccount] = useState(false);
   const [accountSettingsOpen, setAccountSettingsOpen] = useState(false);
   const [deletingAccount, setDeletingAccount] = useState(false);
+  // Arrivée par un lien : « Postuler », « Contacter » ou e-mail de nouveau message
+  const [arrivee] = useState(() => ({
+    contact: cleanId(searchParams.get('contact')),
+    annonce: cleanId(searchParams.get('annonce')),
+    conv: cleanId(searchParams.get('conv')),
+    uid: cleanId(searchParams.get('uid')),
+    sansOnglet: !searchParams.get('tab'),
+  }));
+  const [candidature, setCandidature] = useState(null); // { contact, annonce, nom, contexte, poste, brouillon }
+  const [arriveeTraitee, setArriveeTraitee] = useState(false);
+  const arriveeLue = useRef(false);
 
   useEffect(() => {
-    if (!loading && !user && !suspended) { window.location.href = '/connexion'; }
+    if (!loading && !user && !suspended) {
+      const { pathname, search } = window.location;
+      window.location.href = arrivee.contact || arrivee.conv || arrivee.uid ? `/connexion?suite=${encodeURIComponent(pathname + search)}` : '/connexion';
+    }
   }, [loading, user, suspended]);
 
   useEffect(() => {
     if (!user) return;
-    supabase.from('profiles').update({ last_seen_at: new Date().toISOString() }).eq('id', user.id);
+    supabase.from('profiles').update({ last_seen_at: new Date().toISOString() }).eq('id', user.id).then(() => {}); // sans .then(), Supabase n'envoie rien
   }, [user]);
 
   useEffect(() => {
@@ -95,11 +111,26 @@ function AppPageInner() {
   }, [profile, tab]);
 
   useEffect(() => {
-    if (profile && !tab) {
+    if (profile && !tab && arriveeTraitee) {
       // Accueil connecté : le fil, avec le bandeau de mon profil et les postes ouverts
       setTab('actualites', { replace: true });
     }
-  }, [profile, tab]);
+  }, [profile, tab, arriveeTraitee]);
+
+  // Reprend une candidature commencée sur une page publique, ou ouvre la conversation d'un e-mail
+  useEffect(() => {
+    if (!user || !profile || arriveeLue.current) return;
+    arriveeLue.current = true;
+    (async () => {
+      if (arrivee.conv) {
+        setPendingConvTarget({ conversationId: arrivee.conv });
+        setTab('messages', { replace: true });
+        return;
+      }
+      const demande = arrivee.contact ? arrivee : readCandidature(user);
+      if (!demande || demande.contact === user.id || !(await reprendreCandidature(demande))) setArriveeTraitee(true);
+    })();
+  }, [user, profile]);
 
   useEffect(() => {
     if (!user || !profile) return;
@@ -112,6 +143,11 @@ function AppPageInner() {
       setTimeout(() => showToast(msg), 600);
     }
   }, [user, profile]);
+
+  // Le profil vient d'être complété : on remonte vers « Écrire maintenant », en haut de page
+  useEffect(() => {
+    if (candidature && tab === 'joueur' && isProfileComplete(myPlayerListing)) window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [myPlayerListing]);
 
   // Titre de l'onglet du navigateur, mis à jour selon l'écran affiché.
   useEffect(() => {
@@ -166,12 +202,47 @@ function AppPageInner() {
     window.location.href = '/';
   };
 
-  const startConversation = async (otherId, otherName, contextLabel, clubNeedId = null) => {
-    if (otherId === user.id) { showToast("C'est ton propre profil."); return; }
-    if (profile.role === 'joueur' && !isProfileComplete(myPlayerListing)) {
+  // Renvoie true si l'écran a changé, false s'il faut afficher l'accueil
+  const reprendreCandidature = async ({ contact, annonce }) => {
+    const [{ data: cible }, { data: need }, { data: joueur }, { data: monProfil }] = await Promise.all([
+      supabase.from('profiles').select('id, nom, role').eq('id', contact).maybeSingle(),
+      annonce ? supabase.from('club_needs').select('*').eq('id', annonce).eq('owner_id', contact).maybeSingle() : { data: null },
+      supabase.from('player_listings').select('poste, ville').eq('owner_id', contact).maybeSingle(),
+      supabase.from('player_listings').select('*').eq('owner_id', user.id).maybeSingle(),
+    ]);
+    if (!cible) { clearCandidature(supabase, user); return false; }
+
+    const suivante = {
+      contact, annonce: need?.id || null, nom: cible.nom,
+      poste: need ? needTitle(need) : null,
+      contexte: need ? describeNeed(need) : joueur ? [joueur.poste, joueur.ville].filter(Boolean).join(' · ') : 'Contact',
+      brouillon: need ? `Bonjour, votre annonce « ${describeNeed(need)} » m'intéresse. ` : '',
+    };
+    saveCandidature(user.id, suivante);
+    setCandidature(suivante);
+
+    const arriveMaintenant = arrivee.contact || arrivee.sansOnglet;
+    if (profile.role === 'joueur' && !isProfileComplete(monProfil)) {
+      if (arriveMaintenant) setTab('joueur', { replace: true });
+      return Boolean(arriveMaintenant);
+    }
+    return arriveMaintenant ? ouvrirCandidature(suivante, monProfil) : false;
+  };
+
+  const ouvrirCandidature = async (c, listing = myPlayerListing) => {
+    const ok = await startConversation(c.contact, c.nom, c.contexte, c.annonce, { listing, brouillon: c.brouillon, replace: true });
+    if (ok) { setCandidature(null); clearCandidature(supabase, user); }
+    return ok;
+  };
+
+  const abandonnerCandidature = () => { setCandidature(null); clearCandidature(supabase, user); };
+
+  const startConversation = async (otherId, otherName, contextLabel, clubNeedId = null, { listing = myPlayerListing, brouillon = '', replace = false } = {}) => {
+    if (otherId === user.id) { showToast("C'est ton propre profil."); return false; }
+    if (profile.role === 'joueur' && !isProfileComplete(listing)) {
       showToast('Complète ton profil (date de naissance, taille, poids) pour débloquer la messagerie.');
       setTab('joueur');
-      return;
+      return true;
     }
     const [p1, p2] = [user.id, otherId].sort();
     let { data: existing } = await supabase
@@ -179,11 +250,12 @@ function AppPageInner() {
     if (!existing) {
       const { data: created, error } = await supabase
         .from('conversations').insert({ participant_1: p1, participant_2: p2, context: contextLabel, club_need_id: clubNeedId }).select('id').single();
-      if (error) { showToast(error.message?.includes('Trop de nouvelles conversations') ? error.message : "Impossible d'ouvrir la conversation."); return; }
+      if (error) { showToast(error.message?.includes('Trop de nouvelles conversations') ? error.message : "Impossible d'ouvrir la conversation."); return false; }
       existing = created;
     }
-    setPendingConvTarget({ conversationId: existing.id, otherName });
-    setTab('messages');
+    setPendingConvTarget({ conversationId: existing.id, otherName, brouillon });
+    setTab('messages', { replace });
+    return true;
   };
 
   const openProfile = (userId) => {
@@ -214,6 +286,8 @@ function AppPageInner() {
   if (loading || !user || !profile || !tab) {
     return <div style={{ minHeight: '100vh', background: 'var(--bg)' }} />;
   }
+
+  const candidaturePrete = profile.role !== 'joueur' || isProfileComplete(myPlayerListing);
 
   const STAFF_ROLES = ['sante', 'preparateur', 'entraineur', 'arbitre', 'benevole'];
 
@@ -290,6 +364,25 @@ function AppPageInner() {
         </div>
       </nav>
 
+      {candidature && tab !== 'messages' && (
+        <div className="ta-candidature" role="status">
+          <div className="ts-wrap">
+            <p>
+              <strong>{candidaturePrete ? `Tu peux écrire à ${candidature.nom}` : `Complète ton profil pour écrire à ${candidature.nom}`}</strong>
+              <span>
+                {candidature.poste && `Annonce : ${candidature.contexte}. `}
+                {!candidaturePrete && 'Il faut au moins ton poste, ta ville, ta date de naissance, ta taille et ton poids.'}
+              </span>
+            </p>
+            <div>
+              {candidaturePrete && <button type="button" className="tv-b tv-b-primary" onClick={() => ouvrirCandidature(candidature)}>Écrire maintenant</button>}
+              {!candidaturePrete && tab !== 'joueur' && <button type="button" className="tv-b tv-b-primary" onClick={() => setTab('joueur')}>Compléter mon profil</button>}
+              <button type="button" className="tv-b tv-b-secondary" onClick={abandonnerCandidature}>Annuler</button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <main key={tab} className="tv-fade-in tv-main">
         {profile.role === 'joueur' && myPlayerListing && myPlayerListing.published !== true && !['joueur', 'actualites', 'recherche', 'profil'].includes(tab) && (
           <div style={{ background: 'rgba(255,107,107,0.08)', border: '1.5px solid var(--danger)', borderRadius: 12, padding: '16px 20px', marginBottom: 28, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
@@ -299,7 +392,7 @@ function AppPageInner() {
             </button>
           </div>
         )}
-        {tab === 'joueur' && <PlayersTab user={user} profile={profile} showToast={showToast} onContact={startConversation} onViewGallery={openGallery} />}
+        {tab === 'joueur' && <PlayersTab onListingChange={setMyPlayerListing} user={user} profile={profile} showToast={showToast} onContact={startConversation} onViewGallery={openGallery} />}
         {tab === 'club' && <ClubsTab user={user} profile={profile} showToast={showToast} onContact={startConversation} onEditAccount={() => setAccountSettingsOpen(true)} />}
         {STAFF_ROLES.includes(tab) && <StaffTab role={tab} user={user} profile={profile} showToast={showToast} onContact={startConversation} />}
         {tab === 'actualites' && <FeedTab user={user} profile={profile} showToast={showToast} onContact={startConversation} onViewGallery={openGallery} onOpenProfile={openProfile} onNavigate={setTab} />}

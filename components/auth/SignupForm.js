@@ -1,11 +1,12 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { createClient } from '@/lib/supabase-client';
 import { Field, TextInput, Select, PrimaryButton } from '@/components/ui';
 import PasswordInput from '@/components/auth/PasswordInput';
 import { ROLES } from '@/lib/constants';
 import { geocodeAdresse } from '@/lib/geo';
+import { contactQuery } from '@/lib/candidature';
 
 const STAFF = ROLES.filter((r) => r.value !== 'joueur' && r.value !== 'club');
 const GROUPS = [
@@ -25,12 +26,20 @@ function signupErrorFr(message = '') {
   return "La création du compte a échoué. Réessaie dans un instant.";
 }
 
-export default function SignupForm({ initialRole = 'joueur' }) {
+// cible : la personne à contacter quand on arrive par « Postuler » ou « Contacter »
+export default function SignupForm({ initialRole = 'joueur', cible = null }) {
   const supabase = createClient();
+  const suite = cible && `/app${contactQuery({ role: initialRole, contact: cible.contact, annonce: cible.annonce })}`;
   const [form, setForm] = useState({ nom: '', prenom: '', email: '', password: '', role: initialRole, telephone: '', adresse: '' });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
+
+  // Déjà connecté : inutile de s'inscrire, on ouvre directement la conversation
+  useEffect(() => {
+    if (!suite) return;
+    supabase.auth.getSession().then(({ data }) => { if (data?.session) window.location.replace(suite); });
+  }, []);
 
   const isClub = form.role === 'club';
   const group = isClub ? 'club' : form.role === 'joueur' ? 'joueur' : 'staff';
@@ -81,6 +90,8 @@ export default function SignupForm({ initialRole = 'joueur' }) {
           adresse: isClub ? form.adresse.trim() : null,
           latitude: isClub ? geo.latitude : null,
           longitude: isClub ? geo.longitude : null,
+          // Gardé dans le compte : le mail de confirmation est souvent ouvert sur un autre appareil
+          ...(cible && { candidature: { contact: cible.contact, annonce: cible.annonce, at: Date.now() } }),
         },
       },
     });
@@ -97,6 +108,7 @@ export default function SignupForm({ initialRole = 'joueur' }) {
         <p className="ts-auth-sub">
           Un lien de confirmation a été envoyé à <strong style={{ color: 'var(--text)' }}>{form.email}</strong>.
           Clique dessus pour activer ton compte.
+          {cible && ` Tu pourras ensuite écrire à ${cible.nom}.`}
         </p>
         <a href="/connexion" className="ts-link">Aller à la connexion</a>
       </div>
@@ -105,8 +117,14 @@ export default function SignupForm({ initialRole = 'joueur' }) {
 
   return (
     <form onSubmit={handleSignup}>
+      {cible && (
+        <p className="ts-cible">
+          <strong>{cible.titre ? `Tu postules chez ${cible.nom}` : `Tu veux écrire à ${cible.nom}`}</strong>
+          {cible.titre && <span>{cible.titre}</span>}
+        </p>
+      )}
       <h1>{TITLES[group]}</h1>
-      <p className="ts-auth-sub">Déjà inscrit ? <a href="/connexion">Se connecter</a></p>
+      <p className="ts-auth-sub">Déjà inscrit ? <a href={suite ? `/connexion?suite=${encodeURIComponent(suite)}` : '/connexion'}>Se connecter</a></p>
 
       <div className="ts-seg" role="group" aria-label="Type de compte">
         {GROUPS.map((g) => (

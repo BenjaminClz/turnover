@@ -15,12 +15,12 @@ export default function Confidentialite() {
       <SiteHeader />
       <main className="ts-legal">
         <h1>Politique de confidentialité</h1>
-        <p className="ts-legal-date">Dernière mise à jour : juillet 2026.</p>
+        <p className="ts-legal-date">Dernière mise à jour : décembre 2026.</p>
 
         <Section title="1. Données collectées">
           <p>Selon votre profil, Turnover collecte :</p>
           <ul style={{ marginTop: 8, paddingLeft: 20 }}>
-            <li>Identité : nom, adresse email</li>
+            <li>Identité : nom, adresse email, numéro de téléphone. L'adresse email et le numéro ne sont jamais montrés aux autres utilisateurs</li>
             <li>Profil joueur : date de naissance, taille, poids, ville, nationalité, historique de clubs, statistiques sportives déclaratives</li>
             <li>Contenu publié : photos de profil, galerie, messages échangés avec d'autres utilisateurs</li>
             <li>Données de connexion : date de dernière activité</li>
@@ -33,7 +33,7 @@ export default function Confidentialite() {
           <ul style={{ marginTop: 8, paddingLeft: 20 }}>
             <li>Permettre la mise en relation entre joueurs et clubs</li>
             <li>Afficher les profils publics et faciliter la recherche</li>
-            <li>Envoyer des notifications pertinentes (offres correspondant à un profil)</li>
+            <li>Envoyer des notifications par email (message reçu, offres correspondant à un profil), que vous pouvez désactiver à tout moment</li>
             <li>Gérer les abonnements payants des clubs</li>
             <li>Assurer la modération et la sécurité de la plateforme</li>
           </ul>

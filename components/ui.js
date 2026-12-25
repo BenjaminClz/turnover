@@ -123,7 +123,7 @@ export function Stat({ label, value, onClick, accent }) {
 }
 
 export function PageTitle({ children }) {
-  return <h1 style={{ fontFamily: 'Inter, sans-serif', fontSize: 'clamp(1.5rem, 3.2vw, 1.9rem)', fontWeight: 600, letterSpacing: '-0.015em', color: C.text, marginBottom: 6 }}>{children}</h1>;
+  return <h1 className="tv-page-title" style={{ marginBottom: 8 }}>{children}</h1>;
 }
 
 export function PageSubtitle({ children }) {

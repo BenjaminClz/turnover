@@ -39,12 +39,7 @@ const TAB_TITLES = {
 };
 
 const TAB_ICONS = {
-  home: (c) => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><polyline points="9 22 9 12 15 12 15 22" /></svg>,
-  user: (c) => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>,
-  search: (c) => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>,
   message: (c) => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></svg>,
-  heart: (c) => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" /></svg>,
-  camera: (c) => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" /><circle cx="12" cy="13" r="4" /></svg>,
 };
 
 export default function AppPage() {
@@ -83,7 +78,7 @@ function AppPageInner() {
   const [deletingAccount, setDeletingAccount] = useState(false);
 
   useEffect(() => {
-    if (!loading && !user && !suspended) { window.location.href = '/'; }
+    if (!loading && !user && !suspended) { window.location.href = '/connexion'; }
   }, [loading, user, suspended]);
 
   useEffect(() => {
@@ -101,7 +96,8 @@ function AppPageInner() {
 
   useEffect(() => {
     if (profile && !tab) {
-      setTab(ROLE_HOME_TAB[profile.role] || 'recherche', { replace: true });
+      // Accueil connecté : le fil, avec le bandeau de mon profil et les postes ouverts
+      setTab('actualites', { replace: true });
     }
   }, [profile, tab]);
 
@@ -244,13 +240,14 @@ function AppPageInner() {
       ];
 
   return (
-    <div style={{ minHeight: '100vh', color: 'var(--text)' }}>
-      <nav className="tv-navbar" style={{ position: 'sticky', top: 0, zIndex: 50, padding: '10px 5vw', background: 'rgba(11,31,26,0.92)', backdropFilter: 'blur(10px)', borderBottom: '1px solid var(--line)' }}>
-        <button onClick={() => setTab('actualites')} style={{ display: 'flex', alignItems: 'center', gap: 10, background: 'transparent', border: 'none', cursor: 'pointer', padding: 0, color: 'var(--text)' }}>
-          <img src="/logo.png" alt="Turnover" style={{ width: 26, height: 26, objectFit: 'contain', borderRadius: 6 }} />
-          <span className="turnover-anton" style={{ fontSize: 24, color: 'var(--text)', letterSpacing: '0.02em' }}>TURNOVER</span>
+    <div className="ta-app" style={{ minHeight: '100vh', color: 'var(--text)' }}>
+      <nav className="ta-nav" aria-label="Navigation principale">
+        <div className="ts-wrap tv-navbar">
+        <button type="button" className="ts-logo" onClick={() => setTab('actualites')} aria-label="Turnover, accueil">
+          <img src="/logo.png" alt="" width="28" height="28" />
+          <span>TURNOVER</span>
         </button>
-        <div className="tv-tabs-scroll" style={{ display: 'flex', gap: 8 }}>
+        <div className="tv-tabs-scroll">
           {tabs.map((t) => {
             // Le joueur a créé son profil mais ne l'a pas encore publié (ou pas complété à 80%) :
             // un point visible sur l'onglet le rappelle, où qu'il soit dans l'app.
@@ -258,8 +255,9 @@ function AppPageInner() {
             return (
               <button
                 key={t.key}
+                type="button"
                 className="tv-tab-btn"
-                title={t.label}
+                aria-current={tab === t.key ? 'page' : undefined}
                 onClick={() => {
                   if (t.key === 'messages' && profile.role === 'joueur' && !isProfileComplete(myPlayerListing)) {
                     showToast('Complète ton profil pour débloquer la messagerie.');
@@ -269,12 +267,9 @@ function AppPageInner() {
                   if (t.key === 'galerie') setViewingGallery({ userId: user.id, ownerName: profile.nom });
                   setTab(t.key);
                 }}
-                style={{ position: 'relative', padding: '11px 18px', borderRadius: 8, border: 'none', cursor: 'pointer', fontSize: 16, fontWeight: 500, background: tab === t.key ? 'rgba(255,255,255,0.06)' : 'transparent', boxShadow: tab === t.key ? 'inset 0 -2px 0 var(--lime)' : 'none', color: tab === t.key ? 'var(--text)' : 'var(--muted)', whiteSpace: 'nowrap', flexShrink: 0, display: 'flex', alignItems: 'center', gap: 6 }}
               >
                 {t.label}
-                {needsAttention && (
-                  <span style={{ position: 'absolute', top: 4, right: 4, width: 8, height: 8, borderRadius: '50%', background: 'var(--danger)', border: '1.5px solid var(--bg)' }} />
-                )}
+                {needsAttention && <span className="ta-dot" title="Profil non publié" />}
               </button>
             );
           })}
@@ -292,10 +287,11 @@ function AppPageInner() {
             onLogout={logout}
           />
         </div>
+        </div>
       </nav>
 
       <main key={tab} className="tv-fade-in tv-main">
-        {profile.role === 'joueur' && myPlayerListing && myPlayerListing.published !== true && tab !== 'joueur' && (
+        {profile.role === 'joueur' && myPlayerListing && myPlayerListing.published !== true && !['joueur', 'actualites', 'recherche', 'profil'].includes(tab) && (
           <div style={{ background: 'rgba(255,107,107,0.08)', border: '1.5px solid var(--danger)', borderRadius: 12, padding: '16px 20px', marginBottom: 28, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
             <span style={{ fontSize: 14 }}>Ton profil n'est pas encore publié — les clubs ne peuvent pas te trouver pour l'instant.</span>
             <button onClick={() => setTab('joueur')} style={{ background: 'var(--danger)', color: 'var(--on-lime)', border: 'none', padding: '10px 20px', borderRadius: 8, fontWeight: 600, fontSize: 14, cursor: 'pointer', flexShrink: 0 }}>
@@ -306,12 +302,12 @@ function AppPageInner() {
         {tab === 'joueur' && <PlayersTab user={user} profile={profile} showToast={showToast} onContact={startConversation} onViewGallery={openGallery} />}
         {tab === 'club' && <ClubsTab user={user} profile={profile} showToast={showToast} onContact={startConversation} onEditAccount={() => setAccountSettingsOpen(true)} />}
         {STAFF_ROLES.includes(tab) && <StaffTab role={tab} user={user} profile={profile} showToast={showToast} onContact={startConversation} />}
-        {tab === 'actualites' && <FeedTab user={user} profile={profile} showToast={showToast} onContact={startConversation} onViewGallery={openGallery} onOpenProfile={openProfile} />}
+        {tab === 'actualites' && <FeedTab user={user} profile={profile} showToast={showToast} onContact={startConversation} onViewGallery={openGallery} onOpenProfile={openProfile} onNavigate={setTab} />}
         {tab === 'profil' && profileUid && <ProfilePage targetUserId={profileUid} currentUserId={user.id} onBack={() => router.back()} onContact={startConversation} showToast={showToast} />}
         {tab === 'recherche' && <SearchTab user={user} viewerRole={profile.role} showToast={showToast} onContact={startConversation} onViewGallery={openGallery} onOpenProfile={openProfile} />}
-        {tab === 'messages' && <MessagesTab user={user} profile={profile} setUnreadCount={setUnreadCount} pendingConvTarget={pendingConvTarget} clearPendingConvTarget={() => setPendingConvTarget(null)} showToast={showToast} />}
+        {tab === 'messages' && <MessagesTab user={user} profile={profile} onNavigate={setTab} setUnreadCount={setUnreadCount} pendingConvTarget={pendingConvTarget} clearPendingConvTarget={() => setPendingConvTarget(null)} showToast={showToast} />}
         {tab === 'abonnement' && <SubscriptionTab user={user} showToast={showToast} />}
-        {tab === 'favoris' && <FavoritesTab user={user} onContact={startConversation} onViewGallery={openGallery} />}
+        {tab === 'favoris' && <FavoritesTab user={user} onNavigate={setTab} onContact={startConversation} onViewGallery={openGallery} />}
         {tab === 'admin' && profile.is_admin && <AdminTab showToast={showToast} />}
         {tab === 'galerie' && viewingGallery && (
           <GalleryTab
@@ -336,7 +332,8 @@ function AppPageInner() {
             setTab('messages');
           }}
           aria-label={unreadCount ? `Messages, ${unreadCount} non lus` : 'Messages'}
-          style={{ position: 'fixed', bottom: 24, right: 24, zIndex: 60, display: 'flex', alignItems: 'center', gap: 12, background: 'var(--surface)', color: 'var(--text)', border: '1px solid var(--line)', borderRadius: 999, padding: '13px 22px', fontSize: 14, fontWeight: 600, cursor: 'pointer', boxShadow: 'var(--shadow-pop)' }}
+          title="Messages"
+          style={{ position: 'fixed', bottom: 24, right: 24, zIndex: 60, display: 'flex', alignItems: 'center', gap: 12, background: 'var(--surface)', color: 'var(--text)', border: '1px solid var(--line)', borderRadius: 999, width: 54, height: 54, justifyContent: 'center', fontSize: 14, fontWeight: 600, cursor: 'pointer', boxShadow: 'var(--shadow-pop)' }}
         >
           <span style={{ position: 'relative', display: 'inline-flex' }}>
             {TAB_ICONS.message && TAB_ICONS.message('currentColor')}
@@ -344,7 +341,6 @@ function AppPageInner() {
               <span style={{ position: 'absolute', top: -8, right: -10, minWidth: 18, height: 18, padding: '0 5px', borderRadius: 8, background: 'var(--danger)', color: 'var(--on-lime)', fontSize: 12, fontWeight: 600, display: 'flex', alignItems: 'center', justifyContent: 'center', border: '2px solid var(--surface)' }}>{unreadCount}</span>
             )}
           </span>
-          <span className="tv-msg-label">Messages</span>
         </button>
       )}
 

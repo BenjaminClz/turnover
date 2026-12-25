@@ -28,13 +28,15 @@ export default function UserMenu({ nom, roleLabel, showSubscription, onSubscript
     <div ref={wrapRef} style={{ position: 'relative' }}>
       <button
         onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        aria-label={`Menu du compte, ${nom}`}
         style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'transparent', border: 'none', cursor: 'pointer', padding: '4px 6px', borderRadius: 8 }}
       >
         <div style={{ width: 30, height: 30, borderRadius: '50%', background: 'var(--surface-2)', border: '1px solid var(--line)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 600, color: 'var(--text-2)', fontSize: 12, flexShrink: 0 }}>
           {initials(nom)}
         </div>
-        <span style={{ fontSize: 14, color: 'var(--text)', fontWeight: 600 }}>{nom}</span>
-        <Badge tone="lime">{roleLabel}</Badge>
+        <span className="ta-um-wide" style={{ fontSize: 14, color: 'var(--text)', fontWeight: 600, whiteSpace: 'nowrap' }}>{nom}</span>
+        <span className="ta-um-wide"><Badge>{roleLabel}</Badge></span>
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#A4B0A6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform .15s ease' }}>
           <polyline points="6 9 12 15 18 9" />
         </svg>
@@ -42,6 +44,7 @@ export default function UserMenu({ nom, roleLabel, showSubscription, onSubscript
 
       {open && (
         <div style={{ position: 'absolute', top: 42, right: 0, width: 'min(220px, calc(100vw - 32px))', background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 12, boxShadow: 'var(--shadow-pop)', zIndex: 300, overflow: 'hidden' }}>
+          <div className="ta-um-id"><b>{nom}</b><span>{roleLabel}</span></div>
           <button
             onClick={() => { setOpen(false); onEditAccount(); }}
             onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(212,255,63,0.06)'}

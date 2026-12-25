@@ -2,10 +2,11 @@
 
 import { useState, useEffect } from 'react';
 import { createClient } from '@/lib/supabase-client';
-import { PageTitle, PageSubtitle, EmptyState } from '@/components/ui';
+import { PageTitle, PageSubtitle } from '@/components/ui';
 import { avatarUrl } from '@/components/AvatarUpload';
 import FavoriteButton from '@/components/FavoriteButton';
 import { SkeletonList } from '@/components/Skeleton';
+import { PhotoEmpty } from '@/components/app/blocks';
 
 function staffDetails(l) {
   if (l.role === 'sante') return `${l.specialite || 'Professionnel de santé'}${l.sport ? ' · ' + l.sport : ''}`;
@@ -21,7 +22,7 @@ const TABLE_BY_TYPE = {
   club_need: 'club_needs', player_search: 'player_searches',
 };
 
-export default function FavoritesTab({ user, onContact, onViewGallery }) {
+export default function FavoritesTab({ user, onContact, onViewGallery, onNavigate }) {
   const supabase = createClient();
   const [favorites, setFavorites] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -67,7 +68,7 @@ export default function FavoritesTab({ user, onContact, onViewGallery }) {
       {loading ? (
         <SkeletonList count={3} />
       ) : favorites.length === 0 ? (
-        <EmptyState icon="heart" title="Aucun favori pour le moment" sub="Clique sur le cœur depuis une annonce ou un profil pour le retrouver ici." />
+        <PhotoEmpty title="Aucun favori pour le moment" sub="Touche le cœur sur une annonce ou un profil pour le retrouver ici." action={{ label: 'Lancer une recherche', onClick: () => onNavigate('recherche') }} />
       ) : (
         <div style={{ display: 'grid', gap: 12 }}>
           {favorites.map((item) => {

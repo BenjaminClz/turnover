@@ -77,7 +77,7 @@ export default async function PublicClubPage({ params }) {
     <>
       <style dangerouslySetInnerHTML={{ __html: PUBLIC_CSS }} />
       {jsonLd.length > 0 && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />}
-      <PublicHeader />
+      <PublicHeader role="club" />
 
       <main className="pj-wrap">
         <div className="pj-head">

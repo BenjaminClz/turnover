@@ -319,7 +319,7 @@ export default function GalleryTab({
     return (
       <div className="tv-panel">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 6 }}>
-          <h3 style={{ fontSize: 16 }}>{title}</h3>
+          <h3 className="tv-h3">{title}</h3>
           {!readOnly && (
             <>
               {uploadInput}
@@ -339,7 +339,7 @@ export default function GalleryTab({
 
   return (
     <div>
-      <h1 style={{ fontFamily: 'Inter, sans-serif', fontSize: 'clamp(1.5rem, 3.2vw, 1.9rem)', fontWeight: 600, letterSpacing: '-0.015em', color: 'var(--text)', marginBottom: 10 }}>
+      <h1 className="tv-page-title" style={{ marginBottom: 10 }}>
         {readOnly ? `Galerie de ${ownerName}` : 'Ma galerie'}
       </h1>
       <p style={{ color: 'var(--muted)', marginBottom: 24, maxWidth: 520 }}>
@@ -348,7 +348,7 @@ export default function GalleryTab({
 
       {!readOnly && (
         <div className="tv-panel" style={{ marginBottom: 24 }}>
-          <h3 style={{ fontSize: 16, marginBottom: 14 }}>Nouvelle publication</h3>
+          <h3 className="tv-h3" style={{ marginBottom: 14 }}>Nouvelle publication</h3>
           {uploadInput}
           <label htmlFor="gallery-upload-input" style={{ display: 'inline-block', background: 'var(--lime)', color: 'var(--on-lime)', padding: '12px 22px', borderRadius: 8, fontWeight: 600, fontSize: 14, cursor: 'pointer' }}>
             {uploading ? 'Import en cours…' : '+ Ajouter photos / vidéos'}

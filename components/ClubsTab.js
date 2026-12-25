@@ -4,7 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 import { createClient } from '@/lib/supabase-client';
 import ClubFacilitiesEditor from './ClubFacilities';
 import { SPORTS, NIVEAUX, POSTES, URGENCES, ROLE_LABELS, SPECIALITES_SANTE, TYPES_ENTRAINEUR, TYPES_MISSION_BENEVOLE, NIVEAUX_ARBITRAGE } from '@/lib/constants';
-import { Field, TextInput, TextArea, Select, Badge, EmptyState, PrimaryButton, SecondaryButton, GhostButton, PageTitle, PageSubtitle, Stat, StatStrip } from '@/components/ui';
+import { Field, TextInput, TextArea, Select, Badge, EmptyState, PrimaryButton, SecondaryButton, GhostButton, Stat, StatStrip } from '@/components/ui';
 import { geocodeVille } from '@/lib/geo';
 import AvatarUpload, { avatarUrl } from '@/components/AvatarUpload';
 import { sharePublicLink, ShareIcon } from '@/lib/share';
@@ -12,6 +12,8 @@ import GalleryTab from '@/components/GalleryTab';
 import { useSubscription } from '@/lib/use-subscription';
 import { SkeletonList } from '@/components/Skeleton';
 import { Icon } from '@/components/icons';
+import { ProfileHeader } from '@/components/app/blocks';
+import { needTitle, needSub } from '@/lib/needs';
 
 const BESOIN_TYPES = [
   { value: 'joueur', label: 'Un joueur', icon: 'ball' },
@@ -277,18 +279,22 @@ export default function ClubsTab({ user, profile, showToast, onContact, onEditAc
 
   return (
     <div>
-      <PageTitle>Mon espace</PageTitle>
-      <PageSubtitle>Ton club, tes annonces et tes photos, visibles par les joueurs.</PageSubtitle>
+      <ProfileHeader
+        role="club"
+        name={profile?.nom}
+        avatar={<AvatarUpload overlay size={124} userId={user.id} currentPath={profile?.avatar_path} showToast={showToast} onUploaded={() => window.location.reload()} />}
+        meta={<><span>Club</span>{profile?.adresse && <span>{profile.adresse}</span>}</>}
+        actions={(
+          <>
+            <a href={`/c/${user.id}`} target="_blank" rel="noopener noreferrer" className="tv-b tv-b-secondary">Voir la page publique<Icon name="external" size={14} /></a>
+            <button type="button" className="tv-b tv-b-primary" onClick={() => sharePublicLink(`/c/${user.id}`, `${profile?.nom || 'Notre club'} sur Turnover`, showToast)}>
+              <ShareIcon />Partager la page du club
+            </button>
+          </>
+        )}
+      />
 
-      <div style={{ marginBottom: 20, display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-        <AvatarUpload userId={user.id} currentPath={profile?.avatar_path} showToast={showToast} onUploaded={() => window.location.reload()} size={84} />
-        <button type="button" className="tv-b tv-b-secondary" onClick={() => sharePublicLink(`/c/${user.id}`, `${profile?.nom || 'Notre club'} sur Turnover`, showToast)}>
-          <ShareIcon />Partager la page du club
-        </button>
-        <a href={`/c/${user.id}`} target="_blank" rel="noopener noreferrer" className="tv-b tv-b-ghost">Voir la page publique<Icon name="external" size={14} /></a>
-      </div>
-
-      <StatStrip style={{ marginBottom: 28, borderTop: '1px solid var(--line-soft)', borderBottom: '1px solid var(--line-soft)' }}>
+      <StatStrip style={{ marginBottom: 36 }}>
         <Stat label="Annonces" value={myListings.length} />
         <Stat label="Abonnés" value={followersCount} />
         <Stat label="Abonnements" value={followingCount} />
@@ -297,10 +303,70 @@ export default function ClubsTab({ user, profile, showToast, onContact, onEditAc
       <div className="tv-two-col">
       <div>
 
+      {/* Mes annonces actives, chacune avec son propre Modifier/Supprimer */}
+      {myListings.length > 0 && !creatingType && (
+        <div style={{ marginBottom: 32 }}>
+          <h2 className="tv-h3" style={{ marginBottom: 14 }}>Mes annonces ({myListings.length})</h2>
+          <div style={{ display: 'grid', gap: 12 }}>
+            {myListings.map((listing) => (
+              deletePendingId === listing.id ? (
+                <div key={listing.id} style={{ background: 'var(--surface)', border: '1.5px solid var(--lime)', borderRadius: 12, padding: 22, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 14 }}>
+                  <span style={{ fontSize: 14, color: 'var(--muted)' }}>Annonce supprimée.</span>
+                  <button onClick={cancelDelete} style={{ background: 'transparent', border: 'none', color: 'var(--lime)', fontWeight: 600, fontSize: 14, cursor: 'pointer' }}>Annuler</button>
+                </div>
+              ) : editingId === listing.id ? (
+                <div key={listing.id} className="tv-panel">
+                  <h3 className="tv-h3" style={{ marginBottom: 20 }}>Modifier — {ROLE_LABELS[listing.besoin_type] || 'Joueur'}</h3>
+                  {renderForm(listing.besoin_type)}
+                </div>
+              ) : (
+                <div key={listing.id} className="tv-panel" style={{ borderLeft: '3px solid var(--lime)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 14 }}>
+                  <div>
+                    <div style={{ fontWeight: 600, fontSize: 18, letterSpacing: '-0.015em', marginBottom: 4 }}>{needTitle(listing)}</div>
+                    <div style={{ fontSize: 14, color: 'var(--muted)' }}>{[needSub(listing), listing.ville].filter(Boolean).join(', ')}</div>
+                    {listing.remuneration && <div style={{ fontSize: 13, color: 'var(--lime)', marginTop: 4, display: 'flex', alignItems: 'center', gap: 6 }}><Icon name="banknote" size={14} />{listing.remuneration}</div>}
+                  </div>
+                  <div style={{ display: 'flex', gap: 10 }}>
+                    <button className="tv-b tv-b-secondary" onClick={() => startEditing(listing)}>Modifier</button>
+                    <button className="tv-b tv-b-secondary" onClick={() => requestDelete(listing.id)}>Supprimer</button>
+                  </div>
+                </div>
+              )
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Bouton pour ajouter une nouvelle annonce, ou sélecteur de type si pas encore d'annonce */}
+      {!creatingType && !editingId && !(myListings.length >= 1 && !isActive && !subLoading) && (
+        <div className="tv-panel" style={{ marginBottom: 36 }}>
+          <h3 className="tv-h3" style={{ marginBottom: 20 }}>{myListings.length > 0 ? 'Publier une nouvelle annonce' : 'Tu cherches…'}</h3>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12 }}>
+            {BESOIN_TYPES.map((t) => (
+              <button key={t.value} onClick={() => startCreating(t.value)} style={{ background: 'var(--bg)', border: '1px solid var(--line)', borderRadius: 12, padding: '20px 16px', cursor: 'pointer', textAlign: 'left', color: 'var(--text)', transition: 'border-color .15s ease' }}
+                onMouseEnter={(e) => e.currentTarget.style.borderColor = 'var(--lime)'}
+                onMouseLeave={(e) => e.currentTarget.style.borderColor = 'var(--line)'}
+              >
+                <div style={{ color: 'var(--muted)', marginBottom: 12 }}><Icon name={t.icon} size={24} /></div>
+                <div style={{ fontWeight: 600, fontSize: 14 }}>{t.label}</div>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Formulaire de création d'une nouvelle annonce */}
+      {creatingType && (
+        <div className="tv-panel" style={{ marginBottom: 36 }}>
+          <h3 className="tv-h3" style={{ marginBottom: 20 }}>Tu cherches {BESOIN_TYPES.find((t) => t.value === creatingType)?.label.toLowerCase()}</h3>
+          {renderForm(creatingType)}
+        </div>
+      )}
+
       {/* Mes informations club — même principe que la carte du profil joueur */}
       <div className="tv-panel" style={{ marginBottom: 24 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, flexWrap: 'wrap', gap: 10 }}>
-          <h3 style={{ fontSize: 16 }}>Mes informations</h3>
+          <h3 className="tv-h3">Mes informations</h3>
           {onEditAccount && <GhostButton onClick={onEditAccount} style={{ fontSize: 13 }}>Modifier</GhostButton>}
         </div>
 
@@ -320,66 +386,6 @@ export default function ClubsTab({ user, profile, showToast, onContact, onEditAc
       <div style={{ marginBottom: 24 }}>
         <ClubFacilitiesEditor userId={user.id} />
       </div>
-
-      {/* Mes annonces actives, chacune avec son propre Modifier/Supprimer */}
-      {myListings.length > 0 && !creatingType && (
-        <div style={{ marginBottom: 32 }}>
-          <h2 style={{ fontSize: 16, color: 'var(--text)', marginBottom: 14, fontWeight: 600 }}>Mes annonces ({myListings.length})</h2>
-          <div style={{ display: 'grid', gap: 12 }}>
-            {myListings.map((listing) => (
-              deletePendingId === listing.id ? (
-                <div key={listing.id} style={{ background: 'var(--surface)', border: '1.5px solid var(--lime)', borderRadius: 12, padding: 22, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 14 }}>
-                  <span style={{ fontSize: 14, color: 'var(--muted)' }}>Annonce supprimée.</span>
-                  <button onClick={cancelDelete} style={{ background: 'transparent', border: 'none', color: 'var(--lime)', fontWeight: 600, fontSize: 14, cursor: 'pointer' }}>Annuler</button>
-                </div>
-              ) : editingId === listing.id ? (
-                <div key={listing.id} className="tv-panel">
-                  <h3 style={{ marginBottom: 20, fontSize: 16 }}>Modifier — {ROLE_LABELS[listing.besoin_type] || 'Joueur'}</h3>
-                  {renderForm(listing.besoin_type)}
-                </div>
-              ) : (
-                <div key={listing.id} style={{ background: 'rgba(212,255,63,0.06)', border: '1.5px solid var(--lime)', borderRadius: 12, padding: 22, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 14 }}>
-                  <div>
-                    <div style={{ fontWeight: 600, marginBottom: 4 }}>{ROLE_LABELS[listing.besoin_type] || 'Joueur'}</div>
-                    <div style={{ fontSize: 14, color: 'var(--muted)' }}>{describeNeed(listing)} · {listing.ville}</div>
-                    {listing.remuneration && <div style={{ fontSize: 13, color: 'var(--lime)', marginTop: 4, display: 'flex', alignItems: 'center', gap: 6 }}><Icon name="banknote" size={14} />{listing.remuneration}</div>}
-                  </div>
-                  <div style={{ display: 'flex', gap: 10 }}>
-                    <button className="tv-b tv-b-secondary" onClick={() => startEditing(listing)}>Modifier</button>
-                    <button className="tv-b tv-b-secondary" onClick={() => requestDelete(listing.id)}>Supprimer</button>
-                  </div>
-                </div>
-              )
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Bouton pour ajouter une nouvelle annonce, ou sélecteur de type si pas encore d'annonce */}
-      {!creatingType && !editingId && !(myListings.length >= 1 && !isActive && !subLoading) && (
-        <div className="tv-panel" style={{ marginBottom: 36 }}>
-          <h3 style={{ marginBottom: 20, fontSize: 16 }}>{myListings.length > 0 ? 'Publier une nouvelle annonce' : 'Tu cherches…'}</h3>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12 }}>
-            {BESOIN_TYPES.map((t) => (
-              <button key={t.value} onClick={() => startCreating(t.value)} style={{ background: 'var(--bg)', border: '1px solid var(--line)', borderRadius: 12, padding: '20px 16px', cursor: 'pointer', textAlign: 'left', color: 'var(--text)', transition: 'border-color .15s ease' }}
-                onMouseEnter={(e) => e.currentTarget.style.borderColor = 'var(--lime)'}
-                onMouseLeave={(e) => e.currentTarget.style.borderColor = 'var(--line)'}
-              >
-                <div style={{ color: 'var(--muted)', marginBottom: 12 }}><Icon name={t.icon} size={24} /></div>
-                <div style={{ fontWeight: 600, fontSize: 14 }}>{t.label}</div>
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Formulaire de création d'une nouvelle annonce */}
-      {creatingType && (
-        <div className="tv-panel" style={{ marginBottom: 36 }}>
-          <h3 style={{ marginBottom: 20, fontSize: 16 }}>Tu cherches {BESOIN_TYPES.find((t) => t.value === creatingType)?.label.toLowerCase()}</h3>
-          {renderForm(creatingType)}
-        </div>
-      )}
 
       </div>
       <div>
@@ -406,7 +412,7 @@ export default function ClubsTab({ user, profile, showToast, onContact, onEditAc
         <EmptyState icon="clipboard" title="Aucune autre annonce pour le moment" sub="Les annonces des autres clubs apparaîtront ici." />
       ) : (
         <div style={{ display: 'grid', gap: 12, marginTop: 16 }}>
-          <h2 style={{ fontSize: 16, color: 'var(--text)', marginBottom: 6, fontWeight: 600 }}>Annonces des autres clubs</h2>
+          <h2 className="tv-h3" style={{ marginBottom: 6 }}>Annonces des autres clubs</h2>
           {othersNeeds.map((n) => (
             <div key={n.id} style={{ background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 12, padding: 20, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 16, flexWrap: 'wrap' }}>
               <div>

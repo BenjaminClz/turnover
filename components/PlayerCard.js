@@ -1,5 +1,7 @@
 'use client';
 
+import { NUMEROS } from '@/lib/constants';
+
 const STAT_LABELS = [
   { key: 'stat_vitesse', label: 'VIT' },
   { key: 'stat_defense', label: 'DEF' },
@@ -9,13 +11,6 @@ const STAT_LABELS = [
   { key: 'stat_attaque', label: 'ATT' },
   { key: 'stat_physique', label: 'PHY' },
 ];
-
-const POSTE_ABBR = (poste) => {
-  if (!poste) return '—';
-  const mots = poste.split(' ');
-  if (mots.length === 1) return poste.slice(0, 3).toUpperCase();
-  return mots.map((m) => m[0]).join('').toUpperCase().slice(0, 3);
-};
 
 // Convertit un code pays ISO (ex. "FR") en emoji drapeau, sans dépendance externe.
 const flagEmoji = (code) => {
@@ -34,7 +29,7 @@ export default function PlayerCard({ player, nom, avatarSrc }) {
       borderRadius: 12, padding: 20, position: 'relative', boxShadow: 'var(--shadow-pop)',
     }}>
       <div style={{ position: 'absolute', top: 20, left: 20, textAlign: 'center' }}>
-        <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--lime)', letterSpacing: '0.05em' }}>{POSTE_ABBR(player?.poste)}</div>
+        {NUMEROS[player?.poste] && <div style={{ fontFamily: "'Archivo', sans-serif", fontStretch: '112%', fontWeight: 740, fontSize: 24, lineHeight: 1, letterSpacing: '-0.03em', color: 'var(--lime)' }}>{NUMEROS[player.poste]}</div>}
         {flag && <div style={{ fontSize: 20, marginTop: 6 }}>{flag}</div>}
       </div>
 
@@ -70,8 +65,8 @@ export default function PlayerCard({ player, nom, avatarSrc }) {
       )}
 
       {player?.pied_fort && (
-        <div style={{ marginTop: 14, textAlign: 'center', fontSize: 12, color: 'var(--faint)', textTransform: 'capitalize' }}>
-          Pied fort : {player.pied_fort}
+        <div style={{ marginTop: 14, textAlign: 'center', fontSize: 12, color: 'var(--faint)' }}>
+          Pied fort : {String(player.pied_fort).toLowerCase()}
         </div>
       )}
     </div>

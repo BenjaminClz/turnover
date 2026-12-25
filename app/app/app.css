@@ -1,0 +1,125 @@
+/* ==========================================================================
+   ESPACE CONNECTÉ — reprend les proportions, les titres et le bandeau « numéro »
+   des pages publiques (app/site.css). Préfixe ta-.
+   ========================================================================== */
+.ta-app { overflow-x: clip; }
+
+/* Barre de navigation : même hauteur et même alignement que l'en-tête public */
+.ta-nav { position: sticky; top: 0; z-index: 50; background: rgba(11,31,26,0.88); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid var(--line-soft); }
+.ta-nav .tv-navbar { min-height: 68px; column-gap: 32px; row-gap: 0; }
+.ta-nav .ts-logo { background: none; border: 0; padding: 0; color: var(--text); cursor: pointer; }
+.ta-nav .tv-tabs-scroll { gap: 28px; }
+.ta-nav .tv-tab-btn { position: relative; display: flex; align-items: center; flex-shrink: 0; height: 68px; padding: 0 !important; background: none; border: 0; color: var(--muted); font-size: 15px !important; font-weight: 500; white-space: nowrap; cursor: pointer; transition: color .12s var(--ease); }
+.ta-nav .tv-tab-btn:hover { color: var(--text); }
+.ta-nav .tv-tab-btn[aria-current="page"] { color: var(--text); box-shadow: inset 0 -2px 0 var(--lime); }
+.ta-nav .tv-tab-btn:focus-visible { outline-offset: -4px; }
+.ta-dot { position: absolute; top: 20px; right: -9px; width: 7px; height: 7px; border-radius: 50%; background: var(--danger); }
+@media (min-width: 900px) { .ta-nav .tv-tabs-scroll { margin-right: auto; } }
+@media (max-width: 899px) {
+  .ta-nav .tv-navbar { min-height: 60px; padding-top: 10px; }
+  .ta-nav .tv-tabs-scroll { gap: 24px; margin: 4px calc(var(--gutter) * -1) 0; padding: 0 var(--gutter); }
+  .ta-nav .tv-tab-btn { height: 46px; }
+}
+
+.ta-um-id { display: none; }
+@media (max-width: 899px) {
+  .ta-um-wide { display: none; }
+  .ta-um-id { display: block; padding: 12px 14px; border-bottom: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+  .ta-um-id b { display: block; font-size: 15px; font-weight: 600; color: var(--text); }
+}
+
+/* Contenu aligné sur la même largeur que l'accueil */
+.ta-app .tv-main { max-width: 1384px; padding: 48px var(--gutter) 120px; }
+.ta-bleed { width: 100vw; margin-left: calc(50% - 50vw); }
+.ta-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+
+/* Bandeau photo */
+.ta-hero { position: relative; margin-top: -48px; margin-bottom: 48px; background: var(--bg); overflow: hidden; isolation: isolate; }
+.ta-hero::after { content: ''; position: absolute; inset: 0; z-index: 0; background: linear-gradient(180deg, rgba(11,31,26,.62) 0%, rgba(11,31,26,.50) 45%, rgba(11,31,26,.88) 100%); }
+/* Sur grand écran la photo part à droite et se fond dans le fond : le texte ne passe jamais sur le sujet */
+@media (min-width: 900px) {
+  .ta-hero > .ta-photo { left: 25%; width: 75%; }
+  .ta-hero::after { background: linear-gradient(90deg, var(--bg) 25%, rgba(11,31,26,.86) 34%, rgba(11,31,26,.34) 52%, rgba(11,31,26,0) 68%), linear-gradient(0deg, rgba(11,31,26,.55) 0%, rgba(11,31,26,0) 40%); }
+}
+.ta-hero-in { position: relative; z-index: 1; display: flex; flex-direction: column; min-height: clamp(380px, 50vh, 500px); padding-top: clamp(40px, 6vh, 72px); padding-bottom: 36px; }
+.ta-hero .ts-lead { max-width: 40ch; margin: 18px 0 36px; }
+.ta-h1 { font-family: 'Archivo', 'Inter', sans-serif; font-stretch: 116%; font-weight: 640; font-size: clamp(2.3rem, 5vw, 4.6rem); line-height: 1; letter-spacing: -0.038em; text-wrap: balance; max-width: 16ch; overflow-wrap: break-word; }
+.ta-hero-compact .ta-hero-in { min-height: clamp(280px, 36vh, 360px); }
+.ta-hero-in > .ts-lower, .ta-hero-in > .ta-search { margin-top: auto; }
+
+.ta-lower .ts-lower-n { min-height: 74px; }
+.ta-lower .ts-lower-n[data-long] { font-size: 32px; }
+.ta-lower-wait > * { opacity: 0; }
+.ta-lower-wait { width: min(100%, 420px); }
+
+/* Recherche dans le bandeau */
+.ta-search { display: flex; width: min(100%, 680px); background: var(--chalk); color: var(--chalk-ink); }
+.ta-search label { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; padding: 12px 22px; cursor: text; }
+.ta-search label span { font-size: 13px; font-weight: 500; color: var(--chalk-muted); }
+.ta-search input { width: 100%; margin-top: 1px; background: none; border: 0; outline: none; font-size: 19px; font-weight: 600; letter-spacing: -0.015em; color: var(--chalk-ink); }
+.ta-search input::placeholder { color: #7C8D83; font-weight: 500; }
+.ta-search:focus-within { box-shadow: 0 0 0 3px var(--lime); }
+.ta-search button { min-width: 132px; min-height: 76px; padding: 0 24px; border: 0; background: var(--lime); color: var(--on-lime); font-size: 16px; font-weight: 600; cursor: pointer; transition: background .12s var(--ease); }
+.ta-search button:hover:not(:disabled) { background: var(--lime-hover); }
+@media (max-width: 520px) { .ta-search button { min-width: 0; padding: 0 18px; } .ta-search label { padding: 12px 16px; } }
+
+.ta-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0 20px; }
+.ta-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0 12px; font-size: 14px; color: var(--muted); }
+.ta-chips button { height: 36px; padding: 0 16px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--text-2); font-size: 14px; font-weight: 500; cursor: pointer; transition: border-color .12s var(--ease), background .12s var(--ease); }
+.ta-chips button:hover { border-color: var(--line-strong); }
+.ta-chips button[aria-pressed="true"] { background: var(--text); border-color: var(--text); color: var(--bg); font-weight: 600; }
+
+/* En-tête de profil */
+.ta-cover { position: relative; margin-top: -48px; height: clamp(170px, 27vh, 280px); overflow: hidden; background: var(--surface); }
+.ta-cover::after { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(11,31,26,.78) 0%, rgba(11,31,26,.12) 58%); }
+.ta-cover > .ts-wrap { position: relative; z-index: 1; }
+.ta-back { display: inline-flex; align-items: center; gap: 6px; margin-top: 18px; height: 36px; padding: 0 14px 0 10px; border: 0; border-radius: var(--radius-md); background: rgba(11,31,26,.78); color: var(--text); font-size: 14px; font-weight: 600; cursor: pointer; }
+.ta-back:hover { background: var(--bg); }
+.ta-id { position: relative; z-index: 2; display: flex; align-items: flex-start; flex-wrap: wrap; gap: 14px 24px; }
+.ta-id-av { flex-shrink: 0; margin-top: -58px; border-radius: 50%; background: var(--bg); padding: 5px; }
+.ta-id-main { flex: 1 1 320px; min-width: 0; padding-top: 18px; }
+.ta-id-name { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-family: 'Archivo', 'Inter', sans-serif; font-stretch: 114%; font-weight: 640; font-size: clamp(1.8rem, 3.3vw, 2.8rem); letter-spacing: -0.034em; line-height: 1.05; overflow-wrap: anywhere; }
+.ta-id-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 10px; font-size: 15px; color: var(--text-2); }
+.ta-id-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding-top: 22px; }
+.ta-num { display: inline-grid; place-items: center; min-width: 34px; height: 28px; padding: 0 8px; background: var(--lime); color: var(--on-lime); font-family: 'Archivo', sans-serif; font-stretch: 112%; font-weight: 740; font-size: 16px; letter-spacing: -0.02em; }
+@media (max-width: 640px) {
+  .ta-id-main { flex-basis: 100%; padding-top: 0; }
+  .ta-id-actions { width: 100%; padding-top: 4px; }
+  .ta-id-actions > .tv-b { flex: 1 1 auto; }
+}
+.ta-avatar { position: relative; }
+.ta-avatar-edit { position: absolute; right: 2px; bottom: 2px; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; border: 3px solid var(--bg); background: var(--text); color: var(--bg); cursor: pointer; transition: background .12s var(--ease); }
+.ta-avatar-edit:hover { background: var(--lime); }
+input:focus-visible + .ta-avatar-edit { outline: 2px solid var(--lime); outline-offset: 2px; }
+
+/* Bandeau de chiffres : plus lisible, même rythme que l'accueil */
+.ta-app .tv-stats { margin-top: 28px; border-top: 1px solid var(--line-soft); border-bottom: 1px solid var(--line-soft); }
+.ta-app .tv-stat { padding: 16px 20px 16px 0; }
+.ta-app .tv-stat-l { font-size: 13px; }
+.ta-app .tv-stat-v { font-size: 20px; letter-spacing: -0.015em; }
+
+/* Accueil connecté : fil à gauche, marché à droite */
+.fd-layout { display: grid; grid-template-columns: minmax(0, 760px) minmax(280px, 340px); gap: 48px clamp(48px, 7vw, 112px); justify-content: space-between; }
+.fd-side { position: sticky; top: 100px; align-self: start; display: grid; gap: 44px; }
+@media (max-width: 1100px) {
+  .fd-layout { grid-template-columns: minmax(0, 1fr); }
+  .fd-side { position: static; order: -1; }
+  .fd-sugg { display: none; }
+}
+.ta-list { list-style: none; margin-top: 14px; border-top: 1px solid var(--line); }
+.ta-list > li { border-bottom: 1px solid var(--line); }
+.ta-row { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 0; background: none; border: 0; color: inherit; text-align: left; cursor: pointer; }
+.ta-row-t { flex: 1; min-width: 0; }
+.ta-row-t b { display: block; font-size: 16px; font-weight: 600; letter-spacing: -0.01em; transition: color .12s var(--ease); }
+.ta-row-t span { display: block; font-size: 14px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
+.ta-row .ta-num { font-size: 14px; }
+button.ta-row:hover .ta-row-t b { color: var(--lime); }
+.ta-more { margin-top: 14px; padding: 0; background: none; border: 0; color: var(--text); font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line-strong); cursor: pointer; }
+.ta-more:hover { text-decoration-color: var(--lime); }
+
+/* Écran vide */
+.ta-empty { display: grid; gap: 28px 56px; align-items: center; }
+.ta-empty-photo { width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 16px; }
+.ta-empty p { margin: 10px 0 0; max-width: 42ch; font-size: 16px; line-height: 1.6; color: var(--text-2); }
+.ta-empty .tv-b { margin-top: 24px; }
+@media (min-width: 800px) { .ta-empty { grid-template-columns: minmax(0, 560px) minmax(0, 1fr); } }

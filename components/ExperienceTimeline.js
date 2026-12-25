@@ -79,7 +79,7 @@ export default function ExperienceTimeline({ userId }) {
         color: T.text,
       }}
     >
-      <h3 style={{ margin: '0 0 16px', fontSize: 16, fontWeight: 600 }}>Parcours</h3>
+      <h3 className="tv-h3" style={{ margin: '0 0 16px' }}>Parcours</h3>
 
       <ol style={{ listStyle: 'none', margin: 0, padding: 0 }}>
         {items.map((e, i) => {

@@ -2,7 +2,9 @@
 
 import { useState } from 'react';
 import { createClient } from '@/lib/supabase-client';
-import { Field, TextInput, PrimaryButton } from '@/components/ui';
+import { Field, PrimaryButton } from '@/components/ui';
+import AuthShell from '@/components/auth/AuthShell';
+import PasswordInput from '@/components/auth/PasswordInput';
 
 export default function ResetPasswordPage() {
   const supabase = createClient();
@@ -25,27 +27,23 @@ export default function ResetPasswordPage() {
   };
 
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
-      <div style={{ width: '100%', maxWidth: 400 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, justifyContent: 'center', marginBottom: 32 }}>
-          <div style={{ width: 9, height: 9, background: 'var(--lime)', borderRadius: '50%' }} />
-          <span className="turnover-anton" style={{ fontSize: 24 }}>TURNOVER</span>
+    <AuthShell>
+      {done ? (
+        <div role="status">
+          <h1>Mot de passe mis à jour</h1>
+          <p className="ts-auth-sub">Ouverture de ton espace…</p>
         </div>
-        <div style={{ background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 12, padding: 28 }}>
-          {done ? (
-            <p style={{ color: 'var(--lime)', fontSize: 14 }}>Mot de passe mis à jour. Redirection…</p>
-          ) : (
-            <form onSubmit={handleReset}>
-              <h2 style={{ fontSize: 20, marginBottom: 18 }}>Nouveau mot de passe</h2>
-              <Field label="Choisis un nouveau mot de passe">
-                <TextInput type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="6 caractères minimum" />
-              </Field>
-              {error && <div style={{ color: 'var(--danger)', fontSize: 13, marginBottom: 14 }}>{error}</div>}
-              <PrimaryButton type="submit" disabled={loading}>{loading ? 'Mise à jour…' : 'Valider'}</PrimaryButton>
-            </form>
-          )}
-        </div>
-      </div>
-    </div>
+      ) : (
+        <form onSubmit={handleReset}>
+          <h1>Nouveau mot de passe</h1>
+          <p className="ts-auth-sub">6 caractères minimum.</p>
+          <Field label="Nouveau mot de passe">
+            <PasswordInput required minLength={6} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+          </Field>
+          {error && <div className="ts-err" role="alert">{error}</div>}
+          <PrimaryButton type="submit" size="lg" disabled={loading}>{loading ? 'Mise à jour…' : 'Enregistrer'}</PrimaryButton>
+        </form>
+      )}
+    </AuthShell>
   );
 }

@@ -3,10 +3,11 @@
 import { useState, useEffect } from 'react';
 import { createClient } from '@/lib/supabase-client';
 import { SPORTS, URGENCES, SPECIALITES_SANTE, TYPES_MISSION_BENEVOLE, NIVEAUX_ARBITRAGE, ROLE_LABELS } from '@/lib/constants';
-import { Field, TextInput, TextArea, Select, Badge, EmptyState, PrimaryButton, PageTitle, PageSubtitle } from '@/components/ui';
+import { Field, TextInput, TextArea, Select, Badge, EmptyState, PrimaryButton } from '@/components/ui';
 import { geocodeVille } from '@/lib/geo';
 import AvatarUpload, { avatarUrl } from '@/components/AvatarUpload';
 import { SkeletonList } from '@/components/Skeleton';
+import { ProfileHeader } from '@/components/app/blocks';
 
 const ROLE_CONFIG = {
   sante: {
@@ -172,16 +173,17 @@ export default function StaffTab({ role, user, profile, showToast, onContact }) 
 
   return (
     <div>
-      <PageTitle>{config.title}</PageTitle>
-      <PageSubtitle>{config.subtitle}</PageSubtitle>
-
-      <div style={{ marginBottom: 28 }}>
-        <AvatarUpload userId={user.id} currentPath={profile?.avatar_path} showToast={showToast} onUploaded={() => window.location.reload()} />
-      </div>
+      <ProfileHeader
+        role={role}
+        name={profile?.nom}
+        avatar={<AvatarUpload overlay size={124} userId={user.id} currentPath={profile?.avatar_path} showToast={showToast} onUploaded={() => window.location.reload()} />}
+        meta={<><span>{ROLE_LABELS[role]}</span>{myListing?.ville && <span>{myListing.ville}</span>}</>}
+      />
+      <div style={{ height: 36 }} />
 
       {!myListing && !editing && (
         <div className="tv-panel" style={{ marginBottom: 36 }}>
-          <h3 style={{ marginBottom: 20, fontSize: 16 }}>{config.formTitle}</h3>
+          <h3 className="tv-h3" style={{ marginBottom: 20 }}>{config.formTitle}</h3>
           <form onSubmit={handleSubmit}>
             {renderSpecificFields()}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 18 }}>
@@ -196,7 +198,7 @@ export default function StaffTab({ role, user, profile, showToast, onContact }) 
       )}
 
       {myListing && !editing && (
-        <div style={{ background: 'rgba(212,255,63,0.06)', border: '1.5px solid var(--lime)', borderRadius: 12, padding: 24, marginBottom: 36, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 14 }}>
+        <div className="tv-panel" style={{ borderLeft: '3px solid var(--lime)', marginBottom: 36, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 14 }}>
           <div>
             <div style={{ fontWeight: 600, marginBottom: 4 }}>Ton profil est publié</div>
             <div style={{ fontSize: 14, color: 'var(--muted)' }}>{renderCardDetails(myListing)} · {myListing.ville}</div>
@@ -210,7 +212,7 @@ export default function StaffTab({ role, user, profile, showToast, onContact }) 
 
       {myListing && editing && (
         <div className="tv-panel" style={{ marginBottom: 36 }}>
-          <h3 style={{ marginBottom: 20, fontSize: 16 }}>Modifier mon profil</h3>
+          <h3 className="tv-h3" style={{ marginBottom: 20 }}>Modifier mon profil</h3>
           <form onSubmit={handleSubmit}>
             {renderSpecificFields()}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 18 }}>
@@ -233,6 +235,8 @@ export default function StaffTab({ role, user, profile, showToast, onContact }) 
         <EmptyState icon="users" title="Aucun profil pour le moment" sub="Les premiers profils apparaîtront ici." />
       ) : (
         <div style={{ display: 'grid', gap: 12 }}>
+          <h2 className="tv-h3">{config.title}</h2>
+          <p style={{ fontSize: 14, color: 'var(--muted)', marginTop: -6, marginBottom: 8 }}>{config.subtitle}</p>
           {listings.map((l) => (
             <div key={l.id} style={{ background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 12, padding: 20, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 16, flexWrap: 'wrap' }}>
               <div style={{ display: 'flex', gap: 16 }}>

@@ -1,18 +1,21 @@
+import SiteHeader from '@/components/site/SiteHeader';
+
 export const metadata = { title: 'Mentions légales — Turnover' };
 
 const Section = ({ title, children }) => (
-  <section style={{ marginBottom: 32 }}>
-    <h2 style={{ fontSize: 16, marginBottom: 10, color: 'var(--lime)' }}>{title}</h2>
-    <div style={{ fontSize: 14, color: 'var(--text-2)', lineHeight: 1.7 }}>{children}</div>
+  <section>
+    <h2>{title}</h2>
+    <div>{children}</div>
   </section>
 );
 
 export default function MentionsLegales() {
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--bg)', color: 'var(--text)', fontFamily: 'sans-serif', padding: '48px 5vw' }}>
-      <div style={{ maxWidth: 720, margin: '0 auto' }}>
-        <a href="/" style={{ color: 'var(--lime)', fontSize: 14, fontWeight: 600, textDecoration: 'none' }}>← Turnover</a>
-        <h1 style={{ fontSize: 28, margin: '24px 0 32px' }}>Mentions légales</h1>
+    <>
+      <SiteHeader />
+      <main className="ts-legal">
+        <h1>Mentions légales</h1>
+        <p className="ts-legal-date">Dernière mise à jour : juillet 2026.</p>
 
         <Section title="Éditeur du site">
           <p>
@@ -71,9 +74,7 @@ export default function MentionsLegales() {
         <Section title="Contact">
           <p>Pour toute question relative au site : turn-over@outlook.fr</p>
         </Section>
-
-        <p style={{ fontSize: 13, color: 'var(--faint)', marginTop: 40 }}>Dernière mise à jour : juillet 2026.</p>
-      </div>
-    </div>
+      </main>
+    </>
   );
 }

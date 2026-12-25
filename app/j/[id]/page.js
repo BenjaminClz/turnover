@@ -57,7 +57,7 @@ export default async function PublicPlayerPage({ params }) {
     <>
       <style dangerouslySetInnerHTML={{ __html: PUBLIC_CSS }} />
 
-      <PublicHeader />
+      <PublicHeader role="joueur" />
 
       <main className="pj-wrap">
         {/* En-tête */}

@@ -9,6 +9,7 @@ export default async function sitemap() {
   const now = new Date();
   const staticPages = [
     { url: `${BASE_URL}/`, lastModified: now, changeFrequency: 'daily', priority: 1 },
+    { url: `${BASE_URL}/inscription`, changeFrequency: 'monthly', priority: 0.7 },
     { url: `${BASE_URL}/mentions-legales`, changeFrequency: 'yearly', priority: 0.2 },
     { url: `${BASE_URL}/cgu`, changeFrequency: 'yearly', priority: 0.2 },
     { url: `${BASE_URL}/confidentialite`, changeFrequency: 'yearly', priority: 0.2 },

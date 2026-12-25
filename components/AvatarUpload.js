@@ -11,7 +11,7 @@ export function avatarUrl(supabase, path) {
   return supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
 }
 
-export default function AvatarUpload({ userId, currentPath, onUploaded, showToast, size = 84 }) {
+export default function AvatarUpload({ userId, currentPath, onUploaded, showToast, size = 84, overlay = false }) {
   const supabase = createClient();
   const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef(null);
@@ -37,6 +37,23 @@ export default function AvatarUpload({ userId, currentPath, onUploaded, showToas
     onUploaded?.(path);
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
+
+  if (overlay) {
+    const label = url ? 'Changer la photo de profil' : 'Ajouter une photo de profil';
+    return (
+      <div className="ta-avatar" aria-busy={uploading}>
+        <div style={{ width: size, height: size, borderRadius: '50%', overflow: 'hidden', background: 'var(--surface-2)', display: 'grid', placeItems: 'center', opacity: uploading ? 0.5 : 1 }}>
+          {url
+            ? <img src={url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+            : <svg width={size * 0.4} height={size * 0.4} viewBox="0 0 24 24" fill="none" stroke="var(--muted)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>}
+        </div>
+        <input ref={fileInputRef} type="file" accept="image/*" className="tv-sr" aria-label={label} onChange={(e) => handleFile(e.target.files?.[0])} id={`avatar-upload-${userId}`} />
+        <label htmlFor={`avatar-upload-${userId}`} className="ta-avatar-edit" title={label}>
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" /><circle cx="12" cy="13" r="4" /></svg>
+        </label>
+      </div>
+    );
+  }
 
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>

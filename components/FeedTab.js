@@ -7,6 +7,9 @@ import { avatarUrl } from '@/components/AvatarUpload';
 import ConfirmDialog from '@/components/ConfirmDialog';
 import { ROLE_LABELS } from '@/lib/constants';
 import { SkeletonFeed } from '@/components/Skeleton';
+import HomeHero, { useHomeData, matchesMe } from '@/components/app/HomeHero';
+import { NUMEROS } from '@/lib/constants';
+import { needTitle, needSub } from '@/lib/needs';
 
 const C = { bg: 'var(--bg)', panel: 'var(--surface)', line: 'var(--line)', soft: 'var(--surface-2)', text: 'var(--text)', muted: 'var(--muted)', sub: 'var(--text-2)', lime: 'var(--lime)', ink: 'var(--on-lime)' };
 const MAX_FILES = 10;
@@ -41,10 +44,6 @@ const CHEV_L = 'M15 18l-6-6 6-6';
 const CHEV_R = 'M9 18l6-6-6-6';
 
 const css = `
-.fd-layout { display: grid; grid-template-columns: minmax(0, 820px) 240px; gap: 48px; justify-content: center; padding-top: 8px; }
-.fd-side { zoom: 0.8; }
-.fd-side { position: sticky; top: 84px; align-self: start; }
-@media (max-width: 1100px) { .fd-layout { grid-template-columns: minmax(0, 820px); } .fd-side { display: none; } }
 .fd-tab { background: transparent; border: none; border-bottom: 2px solid transparent; padding: 12px 0; margin-right: 24px; color: ${C.muted}; font-size: 15px; font-weight: 600; cursor: pointer; }
 .fd-tab[aria-selected="true"] { color: ${C.text}; border-bottom-color: ${C.lime}; }
 .fd-icon { background: transparent; border: none; padding: 6px; margin-left: -6px; color: ${C.text}; cursor: pointer; display: inline-flex; border-radius: 50%; transition: color .12s ease, transform .1s ease; }
@@ -116,8 +115,9 @@ function MediaCarousel({ media, onDoubleTap, pop }) {
   );
 }
 
-export default function FeedTab({ user, profile, showToast, onContact, onViewGallery, onOpenProfile }) {
+export default function FeedTab({ user, profile, showToast, onContact, onViewGallery, onOpenProfile, onNavigate }) {
   const supabase = createClient();
+  const home = useHomeData(supabase, user, profile);
   const [posts, setPosts] = useState([]);
   const [likesByPost, setLikesByPost] = useState({});
   const [likersModal, setLikersModal] = useState(null); // { loading, users }
@@ -360,7 +360,15 @@ export default function FeedTab({ user, profile, showToast, onContact, onViewGal
     : posts;
   const canPublish = (composerText.trim() || mediaFiles.length > 0) && !publishing;
 
+  const isClub = profile?.role === 'club';
+  // Les annonces qui correspondent à mon profil passent devant
+  const openNeeds = [...home.needs]
+    .sort((a, b) => Number(matchesMe(b, profile?.role, home.listing)) - Number(matchesMe(a, profile?.role, home.listing)))
+    .slice(0, 4);
+
   return (
+    <>
+    <HomeHero profile={profile} home={home} onNavigate={onNavigate} />
     <div className="fd-layout" onClick={() => menuPostId && setMenuPostId(null)}>
       <style>{css}</style>
 
@@ -380,7 +388,7 @@ export default function FeedTab({ user, profile, showToast, onContact, onViewGal
                 onClick={() => setComposerOpen(true)}
                 style={{ flex: 1, textAlign: 'left', background: C.panel, border: `1px solid ${C.line}`, borderRadius: 999, padding: '9px 16px', color: C.muted, fontSize: 14, cursor: 'text' }}
               >
-                Quoi de neuf{firstName(profile?.nom) ? `, ${firstName(profile?.nom)}` : ''} ?
+                {isClub ? 'Un résultat, une info, une recherche de joueurs…' : `Quoi de neuf${firstName(profile?.nom) ? `, ${firstName(profile?.nom)}` : ''}\u00a0?`}
               </button>
               <label className="fd-icon" style={{ marginLeft: 0, color: C.muted }} title="Ajouter des photos ou vidéos">
                 <Icon d={IMAGE} size={22} />
@@ -615,41 +623,57 @@ export default function FeedTab({ user, profile, showToast, onContact, onViewGal
 
       {/* Colonne de droite (ordinateur) */}
       <aside className="fd-side">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 24 }}>
-          <button className="fd-link" onClick={() => onOpenProfile(user.id)} style={{ display: 'flex' }}>
-            <Avatar supabase={supabase} path={profile?.avatar_path} name={profile?.nom} size={44} />
-          </button>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <button className="fd-link" onClick={() => onOpenProfile(user.id)} style={{ fontWeight: 600, fontSize: 14, color: C.text }}>{profile?.nom}</button>
-            <div style={{ fontSize: 13, color: C.muted }}>{ROLE_LABELS[profile?.role] || profile?.role}</div>
-          </div>
-        </div>
+        {isClub ? home.players.length > 0 && (
+          <section>
+            <h2 className="tv-h3">Derniers profils joueurs</h2>
+            <ul className="ta-list">
+              {home.players.map((p) => (
+                <li key={p.id}>
+                  <button type="button" className="ta-row" onClick={() => onOpenProfile(p.owner_id)}>
+                    <Avatar supabase={supabase} path={p.profiles?.avatar_path} name={p.profiles?.nom} size={40} />
+                    <div className="ta-row-t"><b>{p.profiles?.nom || 'Joueur'}</b><span>{[p.poste, p.niveau, p.ville].filter(Boolean).join(', ')}</span></div>
+                    {NUMEROS[p.poste] && <span className="ta-num">{NUMEROS[p.poste]}</span>}
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <button type="button" className="ta-more" onClick={() => onNavigate('recherche')}>Chercher un joueur</button>
+          </section>
+        ) : openNeeds.length > 0 && (
+          <section>
+            <h2 className="tv-h3">Postes ouverts</h2>
+            <ul className="ta-list">
+              {openNeeds.map((n) => (
+                <li key={n.id}>
+                  <button type="button" className="ta-row" onClick={() => onOpenProfile(n.owner_id)}>
+                    <div className="ta-row-t"><b>{needTitle(n)}</b><span>{[n.club, needSub(n), n.ville].filter(Boolean).join(', ')}</span></div>
+                    {matchesMe(n, profile?.role, home.listing) && <span className="ta-num" style={{ width: 'auto', fontFamily: 'inherit', fontStretch: 'normal', fontWeight: 600, fontSize: 13, letterSpacing: 0 }}>Pour toi</span>}
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <button type="button" className="ta-more" onClick={() => onNavigate('recherche')}>Chercher un club</button>
+          </section>
+        )}
 
         {suggestions.length > 0 && (
-          <>
-            <div style={{ fontSize: 14, fontWeight: 600, color: C.muted, marginBottom: 12 }}>Suggestions pour toi</div>
-            {suggestions.map((p) => {
-              const followed = followingIds.has(p.id);
-              return (
-                <div key={p.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 0' }}>
-                  <button className="fd-link" onClick={() => onOpenProfile(p.id)} style={{ display: 'flex' }}>
-                    <Avatar supabase={supabase} path={p.avatar_path} name={p.nom} size={36} />
-                  </button>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <button className="fd-link" onClick={() => onOpenProfile(p.id)} style={{ fontWeight: 600, fontSize: 14, color: C.text, display: 'block', maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.nom}</button>
-                    <div style={{ fontSize: 13, color: C.muted }}>{ROLE_LABELS[p.role] || p.role}</div>
-                  </div>
-                  <button
-                    onClick={() => !followed && follow(p)}
-                    disabled={followed}
-                    style={{ background: 'transparent', border: 'none', padding: 0, fontSize: 13, fontWeight: 600, color: followed ? C.muted : C.lime, cursor: followed ? 'default' : 'pointer' }}
-                  >
-                    {followed ? 'Abonné' : 'Suivre'}
-                  </button>
-                </div>
-              );
-            })}
-          </>
+          <section className="fd-sugg">
+            <h2 className="tv-h3">À suivre</h2>
+            <ul className="ta-list">
+              {suggestions.map((p) => {
+                const followed = followingIds.has(p.id);
+                return (
+                  <li key={p.id} style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                    <button type="button" className="ta-row" onClick={() => onOpenProfile(p.id)} style={{ minWidth: 0 }}>
+                      <Avatar supabase={supabase} path={p.avatar_path} name={p.nom} size={40} />
+                      <div className="ta-row-t"><b style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.nom}</b><span>{ROLE_LABELS[p.role] || p.role}</span></div>
+                    </button>
+                    <button type="button" className="tv-b tv-b-secondary tv-b-sm" onClick={() => !followed && follow(p)} disabled={followed}>{followed ? 'Abonné' : 'Suivre'}</button>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
         )}
       </aside>
       <ConfirmDialog
@@ -686,5 +710,6 @@ export default function FeedTab({ user, profile, showToast, onContact, onViewGal
         </div>
       )}
     </div>
+    </>
   );
 }

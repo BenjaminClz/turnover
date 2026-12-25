@@ -3,8 +3,8 @@
 import { useState, useEffect, useRef } from 'react';
 import { createClient } from '@/lib/supabase-client';
 import ExperienceEditor from './ExperienceEditor';
-import { SPORTS, NIVEAUX, POSTES, URGENCES } from '@/lib/constants';
-import { Field, TextInput, TextArea, Select, Badge, PrimaryButton, GhostButton, PageTitle, PageSubtitle, Stat, StatStrip } from '@/components/ui';
+import { SPORTS, NIVEAUX, POSTES, URGENCES, NUMEROS } from '@/lib/constants';
+import { Field, TextInput, TextArea, Select, Badge, PrimaryButton, GhostButton, Stat, StatStrip } from '@/components/ui';
 import { geocodeVille } from '@/lib/geo';
 import AvatarUpload, { avatarUrl } from '@/components/AvatarUpload';
 import { sharePublicLink, ShareIcon } from '@/lib/share';
@@ -19,6 +19,7 @@ import { SkeletonList } from '@/components/Skeleton';
 import GalleryTab from '@/components/GalleryTab';
 import { nationalites } from '@/lib/nationalites';
 import { Icon } from '@/components/icons';
+import { ProfileHeader } from '@/components/app/blocks';
 
 const nomNationalite = (code) => nationalites.find((n) => n.code === code)?.nom || code;
 
@@ -269,29 +270,30 @@ export default function PlayersTab({ user, profile, showToast }) {
 
   return (
     <div>
-      <PageTitle>Mon profil</PageTitle>
-      <PageSubtitle>Ton profil joueur, visible des clubs uniquement une fois publié.</PageSubtitle>
-
-      <div style={{ marginBottom: 20, display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-        <AvatarUpload userId={user.id} currentPath={profile.avatar_path} showToast={showToast} onUploaded={() => window.location.reload()} />
-        {isPublished && (
+      <ProfileHeader
+        role="joueur"
+        name={profile.nom}
+        number={NUMEROS[myListing?.poste]}
+        avatar={<AvatarUpload overlay size={124} userId={user.id} currentPath={profile.avatar_path} showToast={showToast} onUploaded={() => window.location.reload()} />}
+        meta={<span>{myListing ? [myListing.poste, myListing.niveau, myListing.ville].filter(Boolean).join(', ') : 'Joueur'}</span>}
+        actions={isPublished && (
           <>
-            <button type="button" className="tv-b tv-b-secondary" onClick={() => sharePublicLink(`/j/${myListing.id}`, `${profile?.nom || 'Mon profil'} sur Turnover`, showToast)}>
+            <a href={`/j/${myListing.id}`} target="_blank" rel="noopener noreferrer" className="tv-b tv-b-secondary">Voir ma page publique<Icon name="external" size={14} /></a>
+            <button type="button" className="tv-b tv-b-primary" onClick={() => sharePublicLink(`/j/${myListing.id}`, `${profile?.nom || 'Mon profil'} sur Turnover`, showToast)}>
               <ShareIcon />Partager mon profil
             </button>
-            <a href={`/j/${myListing.id}`} target="_blank" rel="noopener noreferrer" className="tv-b tv-b-ghost">Voir ma page publique<Icon name="external" size={14} /></a>
           </>
         )}
-      </div>
+      />
 
-      <StatStrip style={{ marginBottom: 28, borderTop: '1px solid var(--line-soft)', borderBottom: '1px solid var(--line-soft)' }}>
+      <StatStrip style={{ marginBottom: 36 }}>
         <Stat label="Abonnés" value={followersCount} />
         <Stat label="Abonnements" value={followingCount} />
       </StatStrip>
 
       {!myListing && (
         <div className="tv-panel" style={{ marginBottom: 36 }}>
-          <h3 style={{ marginBottom: 20, fontSize: 16 }}>Créer mon profil</h3>
+          <h3 className="tv-h3" style={{ marginBottom: 20 }}>Créer mon profil</h3>
           <form onSubmit={handleCreateBasic}>
             {renderBasicFields()}
             <PrimaryButton type="submit" disabled={geocoding}>{geocoding ? 'Localisation de la ville…' : 'Créer mon profil'}</PrimaryButton>
@@ -305,7 +307,7 @@ export default function PlayersTab({ user, profile, showToast }) {
         <>
           {editing ? (
             <div className="tv-panel" style={{ marginBottom: 24 }}>
-              <h3 style={{ marginBottom: 20, fontSize: 16 }}>Modifier mes informations de base</h3>
+              <h3 className="tv-h3" style={{ marginBottom: 20 }}>Modifier mes informations de base</h3>
               <form onSubmit={handleUpdateBasic}>
                 {renderBasicFields()}
                 <div style={{ display: 'flex', gap: 12 }}>
@@ -316,7 +318,7 @@ export default function PlayersTab({ user, profile, showToast }) {
             </div>
           ) : editingDetails ? (
             <div className="tv-panel" style={{ marginBottom: 24 }}>
-              <h3 style={{ marginBottom: 6, fontSize: 16 }}>Informations personnelles</h3>
+              <h3 className="tv-h3" style={{ marginBottom: 6 }}>Informations personnelles</h3>
               <p style={{ fontSize: 13, color: 'var(--muted)', marginBottom: 20 }}>Date de naissance, taille et poids comptent pour ta progression vers les 80%. Le reste est facultatif.</p>
               <form onSubmit={handleSaveDetails}>
                 <div className="tv-grid-2" style={{ gap: 18 }}>
@@ -378,7 +380,7 @@ export default function PlayersTab({ user, profile, showToast }) {
             <div>
             <div className="tv-panel" style={{ marginBottom: 24, opacity: deletePending ? 0.35 : 1, pointerEvents: deletePending ? 'none' : 'auto', transition: 'opacity .2s ease' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, flexWrap: 'wrap', gap: 10 }}>
-                <h3 style={{ fontSize: 16 }}>Mes informations</h3>
+                <h3 className="tv-h3">Mes informations</h3>
                 <div style={{ display: 'flex', gap: 10 }}>
                   <GhostButton onClick={() => setEditing(true)} style={{ fontSize: 13 }}>Modifier l'essentiel</GhostButton>
                   <GhostButton onClick={() => setEditingDetails(true)} style={{ fontSize: 13 }}>Modifier les détails</GhostButton>
@@ -462,7 +464,7 @@ export default function PlayersTab({ user, profile, showToast }) {
         >
           <div onClick={(e) => e.stopPropagation()} style={{ width: '100%', maxWidth: 400, background: 'var(--surface)', border: '1.5px solid var(--lime)', borderRadius: 12, padding: 24 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-              <h3 style={{ fontSize: 16 }}>Mon annonce</h3>
+              <h3 className="tv-h3">Mon annonce</h3>
               <button onClick={() => setAnnonceOpen(false)} style={{ background: 'transparent', border: 'none', color: 'var(--muted)', fontSize: 20, cursor: 'pointer', display: 'flex' }} aria-label="Fermer"><Icon name="close" size={20} /></button>
             </div>
             {isPublished ? (

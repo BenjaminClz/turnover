@@ -5,7 +5,7 @@ import { createClient } from '@/lib/supabase-client';
 import { ClubFacilitiesList } from './ClubFacilities';
 import ExperienceTimeline from './ExperienceTimeline';
 import { Badge, TextArea, Stat, StatStrip } from '@/components/ui';
-import { ROLE_LABELS } from '@/lib/constants';
+import { ROLE_LABELS, NUMEROS } from '@/lib/constants';
 import { avatarUrl } from '@/components/AvatarUpload';
 import PlayerCard from '@/components/PlayerCard';
 import ProfileMediaGrid from '@/components/ProfileMediaGrid';
@@ -13,6 +13,8 @@ import SearchMap from '@/components/SearchMap';
 import { geocodeAdresse } from '@/lib/geo';
 import { nationalites } from '@/lib/nationalites';
 import { SkeletonProfile } from '@/components/Skeleton';
+import { ProfileHeader } from '@/components/app/blocks';
+import { needTitle, needSub } from '@/lib/needs';
 
 // Palette partagée avec components/ui.js
 const C = { bg: 'var(--bg)', panel: 'var(--surface)', line: 'var(--line)', soft: 'var(--surface-2)', text: 'var(--text)', muted: 'var(--muted)', sub: 'var(--text-2)', lime: 'var(--lime)', ink: 'var(--on-lime)' };
@@ -87,16 +89,13 @@ const CLOSE = 'M18 6 6 18M6 6l12 12';
 const css = `
 .pp-row { transition: background .12s ease; }
 .pp-row:hover { background: ${C.soft}; }
-.pp-tab { background: transparent; border: none; border-bottom: 2px solid transparent; color: ${C.muted}; padding: 12px 0; margin-right: 24px; font-size: 14px; font-weight: 500; cursor: pointer; }
+.pp-tab { background: transparent; border: none; border-bottom: 2px solid transparent; color: ${C.muted}; padding: 12px 0; margin-right: 24px; font-size: 15px; font-weight: 500; white-space: nowrap; cursor: pointer; }
 .pp-tab:hover { color: ${C.text}; }
 .pp-tab[aria-selected="true"] { color: ${C.text}; border-bottom-color: ${C.lime}; }
-.pp-annonces-row { display: flex; gap: 20px; align-items: stretch; margin-bottom: 32px; }
-.pp-featured { width: 200px; flex-shrink: 0; align-self: flex-start; }
+.pp-annonces-row { display: flex; gap: 56px; align-items: stretch; margin-bottom: 44px; }
+.pp-featured { width: 280px; flex-shrink: 0; align-self: flex-start; }
 @media (max-width: 760px) { .pp-annonces-row { flex-direction: column; } .pp-featured { width: 100%; } }
 @media (max-width: 640px) {
-  .pp-head { flex-wrap: wrap; }
-  .pp-actions { width: 100%; }
-  .pp-actions button { flex: 1; }
   .pp-cols { grid-template-columns: 1fr !important; }
 }
 `;
@@ -283,60 +282,41 @@ export default function ProfilePage({ targetUserId, currentUserId, onBack, onCon
   ];
 
   return (
-    <div style={{ maxWidth: 880, margin: '0 auto', color: C.text }}>
+    <div style={{ color: C.text }}>
       <style>{css}</style>
 
-      <button onClick={onBack} style={{ background: 'transparent', border: 'none', color: C.muted, cursor: 'pointer', fontSize: 14, fontWeight: 500, marginBottom: 16, display: 'inline-flex', alignItems: 'center', gap: 4, padding: 0 }}>
-        <Icon d={BACK} size={16} /> Retour
-      </button>
-
-      {/* En-tête */}
-      <div className="pp-head" style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-        {url ? (
-          <img src={url} alt="" style={{ width: 64, height: 64, borderRadius: '50%', objectFit: 'cover', flexShrink: 0, border: `1px solid ${C.line}` }} />
+      <ProfileHeader
+        role={profile.role}
+        onBack={onBack}
+        name={profile.nom}
+        number={isPlayer ? NUMEROS[playerListing?.poste] : null}
+        badge={profile.verified && <span title="Profil vérifié" style={{ color: C.lime, display: 'inline-flex' }}><Icon d={CHECK} size={22} /></span>}
+        avatar={url ? (
+          <img src={url} alt="" style={{ width: 124, height: 124, borderRadius: '50%', objectFit: 'cover', display: 'block' }} />
         ) : (
-          <div style={{ width: 64, height: 64, borderRadius: '50%', background: C.soft, border: `1px solid ${C.line}`, display: 'flex', alignItems: 'center', justifyContent: 'center', color: C.text, fontSize: 20, fontWeight: 600, flexShrink: 0 }}>
-            {initials(profile.nom)}
-          </div>
+          <div style={{ width: 124, height: 124, borderRadius: '50%', background: C.soft, display: 'grid', placeItems: 'center', fontSize: 38, fontWeight: 600, color: C.sub }}>{initials(profile.nom)}</div>
         )}
-
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-            <h1 style={{ fontSize: 24, fontWeight: 600, letterSpacing: '-0.01em', margin: 0 }}>{profile.nom}</h1>
-            {profile.verified && <span title="Profil vérifié" style={{ color: C.lime, display: 'inline-flex' }}><Icon d={CHECK} size={16} /></span>}
-            <Badge>{ROLE_LABELS[profile.role] || profile.role}</Badge>
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '4px 12px', marginTop: 4, fontSize: 14, color: C.muted }}>
-            {subtitle && <span>{subtitle}</span>}
-            {ville && <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><Icon d={PIN} size={13} />{ville}</span>}
+        meta={(
+          <>
+            <span>{subtitle || ROLE_LABELS[profile.role] || profile.role}</span>
+            {ville && <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><Icon d={PIN} size={14} />{ville}</span>}
             {seen && (
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7, color: C.muted }}>
                 <span style={{ width: 7, height: 7, borderRadius: '50%', background: seen === 'En ligne' ? C.lime : C.muted }} />{seen}
               </span>
             )}
-          </div>
-        </div>
-
-        {!isMe && (
-          <div className="pp-actions" style={{ display: 'flex', gap: 8 }}>
-            <button
-              onClick={toggleFollow}
-              style={{ background: 'transparent', color: C.text, border: `1px solid ${C.line}`, padding: '9px 16px', borderRadius: 8, fontWeight: 500, fontSize: 14, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
-            >
-              {isFollowing ? <><Icon d={CHECK} size={14} />Abonné</> : 'Suivre'}
-            </button>
-            <button
-              onClick={contact}
-              style={{ background: C.lime, color: C.ink, border: 'none', padding: '9px 18px', borderRadius: 8, fontWeight: 600, fontSize: 14, cursor: 'pointer' }}
-            >
-              Contacter
-            </button>
-          </div>
+          </>
         )}
-      </div>
+        actions={!isMe && (
+          <>
+            <button type="button" className="tv-b tv-b-secondary" onClick={toggleFollow}>{isFollowing ? <><Icon d={CHECK} size={14} />Abonné</> : 'Suivre'}</button>
+            <button type="button" className="tv-b tv-b-primary" onClick={contact}>Contacter</button>
+          </>
+        )}
+      />
 
       {/* Bandeau de chiffres clés */}
-      <StatStrip style={{ marginTop: 20 }}>
+      <StatStrip>
         <Stat label="Abonnés" value={followersCount} onClick={() => openFollowList('followers')} />
         <Stat label="Abonnements" value={followingCount} onClick={() => openFollowList('following')} />
         <Stat label="Photos" value={galleryItems.length} onClick={() => setTab('photos')} />
@@ -345,7 +325,7 @@ export default function ProfilePage({ targetUserId, currentUserId, onBack, onCon
         {listing?.dispo && (
           <div className="tv-stat">
             <div className="tv-stat-l">Disponibilité</div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 3, fontSize: 14, fontWeight: 500, color: C.lime }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginTop: 4, fontSize: 16, fontWeight: 600, color: C.lime }}>
               <span style={{ width: 7, height: 7, borderRadius: '50%', background: C.lime }} />{listing.dispo}
             </div>
           </div>
@@ -359,18 +339,18 @@ export default function ProfilePage({ targetUserId, currentUserId, onBack, onCon
         ))}
       </div>
 
-      <div style={{ paddingTop: 20, paddingBottom: 32 }}>
+      <div style={{ paddingTop: 28, paddingBottom: 32, maxWidth: 1080 }}>
         {tab === 'apercu' && (
           <>
-            {bio && <p style={{ fontSize: 14, color: C.sub, lineHeight: 1.65, margin: '0 0 20px', maxWidth: 680 }}>{bio}</p>}
+            {bio && <p style={{ fontSize: 17, color: C.sub, lineHeight: 1.6, margin: '0 0 32px', maxWidth: 680 }}>{bio}</p>}
 
             {(isPlayer || isStaff) && (facts.length > 0 || (isPlayer && playerListing)) && (
-              <div className="pp-cols" style={{ display: 'grid', gridTemplateColumns: isPlayer && playerListing ? 'minmax(0,1fr) auto' : '1fr', gap: 28, alignItems: 'start', marginBottom: 28 }}>
+              <div className="pp-cols" style={{ display: 'grid', gridTemplateColumns: isPlayer && playerListing ? 'minmax(0,1fr) auto' : '1fr', gap: 56, alignItems: 'start', marginBottom: 28 }}>
                 {facts.length > 0 && (
                   <div>
                     <SectionTitle>Profil</SectionTitle>
                     {facts.map(([k, v], i) => (
-                      <div key={k} style={{ display: 'flex', justifyContent: 'space-between', gap: 16, padding: '9px 0', fontSize: 14 }}>
+                      <div key={k} style={{ display: 'flex', justifyContent: 'space-between', gap: 16, padding: '12px 0', fontSize: 15, borderBottom: '1px solid var(--line-soft)' }}>
                         <span style={{ color: C.muted }}>{k}</span>
                         <span style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{v}</span>
                       </div>
@@ -389,9 +369,9 @@ export default function ProfilePage({ targetUserId, currentUserId, onBack, onCon
 
             {isClub && (
               <div className="pp-annonces-row">
-              <div style={{ flex: 1, minWidth: 0, background: 'rgba(212,255,63,0.05)', borderLeft: `3px solid ${C.lime}`, borderRadius: 8, padding: '18px 22px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10, paddingBottom: 12, marginBottom: 14, borderBottom: `1px solid ${C.line}` }}>
-                  <span style={{ fontSize: 16, fontWeight: 600, color: C.text }}>Annonces du club</span>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, paddingBottom: 16, borderBottom: `1px solid ${C.line}` }}>
+                  <h2 className="tv-h3">Annonces du club</h2>
                   {needs.length > 0 && (
                     <span style={{ background: C.lime, color: 'var(--on-lime)', fontSize: 12, fontWeight: 600, borderRadius: 999, padding: '2px 9px' }}>{needs.length}</span>
                   )}
@@ -399,21 +379,21 @@ export default function ProfilePage({ targetUserId, currentUserId, onBack, onCon
                 {needs.length === 0 ? (
                   <Empty>Ce club n'a pas d'annonce en ligne pour le moment.</Empty>
                 ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
+                  <div>
                     {needs.map((n) => (
-                      <div key={n.id}>
+                      <div key={n.id} style={{ padding: '22px 0', borderBottom: `1px solid ${C.line}` }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap' }}>
                           <div style={{ flex: 1, minWidth: 0 }}>
-                            <div style={{ fontWeight: 600, fontSize: 16, color: C.text }}>{ROLE_LABELS[n.besoin_type] || 'Joueur'}</div>
+                            <div style={{ fontWeight: 600, fontSize: 19, letterSpacing: '-0.015em', color: C.text }}>{needTitle(n)}</div>
                             <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px 14px', fontSize: 14, color: C.muted, marginTop: 5 }}>
-                              {describeNeed(n) && <span>{describeNeed(n)}</span>}
+                              {needSub(n) && <span>{needSub(n)}</span>}
                               {n.ville && <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><Icon d={PIN} size={13} />{n.ville}</span>}
                               {n.remuneration && <span style={{ color: C.lime, fontWeight: 600 }}>{n.remuneration}</span>}
                             </div>
                           </div>
                           {n.urgence && <Badge tone={n.urgence === 'Dès que possible' ? 'urgent' : 'default'}>{n.urgence}</Badge>}
                         </div>
-                        {n.details && <div style={{ fontSize: 14, color: C.sub, lineHeight: 1.6, marginTop: 10 }}>{n.details}</div>}
+                        {n.details && <div style={{ fontSize: 15, color: C.sub, lineHeight: 1.6, marginTop: 12, maxWidth: 640 }}>{n.details}</div>}
                       </div>
                     ))}
                   </div>
@@ -422,7 +402,7 @@ export default function ProfilePage({ targetUserId, currentUserId, onBack, onCon
               {featuredPhotos.length > 0 && (
                 <aside className="pp-featured">
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 10 }}>
-                    <span style={{ fontSize: 14, fontWeight: 600, color: C.text }}>Photos</span>
+                    <h2 className="tv-h3">Photos</h2>
                     <button onClick={() => setTab('photos')} style={{ background: 'transparent', border: 'none', color: C.lime, fontSize: 13, fontWeight: 600, cursor: 'pointer', padding: 0 }}>Voir tout ({galleryItems.length})</button>
                   </div>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
@@ -555,7 +535,7 @@ export default function ProfilePage({ targetUserId, currentUserId, onBack, onCon
 
 
 function SectionTitle({ children }) {
-  return <h2 style={{ fontSize: 14, fontWeight: 600, color: C.text, margin: '0 0 10px' }}>{children}</h2>;
+  return <h2 className="tv-h3" style={{ marginBottom: 12 }}>{children}</h2>;
 }
 
 function Empty({ children }) {

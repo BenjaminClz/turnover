@@ -1,6 +1,6 @@
 export default function NotFound() {
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--bg)', color: 'var(--text)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24, textAlign: 'center', fontFamily: 'sans-serif' }}>
+    <div style={{ minHeight: '100vh', background: 'var(--bg)', color: 'var(--text)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24, textAlign: 'center' }}>
       <div style={{ maxWidth: 420 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, justifyContent: 'center', marginBottom: 28 }}>
           <img src="/logo.png" alt="Turnover" style={{ width: 34, height: 34, objectFit: 'contain', borderRadius: 6 }} />
@@ -11,7 +11,7 @@ export default function NotFound() {
         <p style={{ fontSize: 14, color: 'var(--muted)', lineHeight: 1.6, marginBottom: 24 }}>
           Le lien est peut-être expiré, ou l'adresse a été mal saisie.
         </p>
-        <a href="/app" style={{ display: 'inline-block', background: 'var(--lime)', color: 'var(--on-lime)', padding: '13px 26px', borderRadius: 8, fontWeight: 600, textDecoration: 'none' }}>
+        <a href="/" className="tv-b tv-b-primary tv-b-lg">
           Retour à l'accueil
         </a>
       </div>

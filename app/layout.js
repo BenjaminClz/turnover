@@ -1,5 +1,7 @@
 import './globals.css';
+import './site.css';
 import CookieBanner from '@/components/CookieBanner';
+import SiteFooter from '@/components/site/SiteFooter';
 import { Analytics } from '@vercel/analytics/react';
 
 export const metadata = {
@@ -26,22 +28,14 @@ export default function RootLayout({ children }) {
   return (
     <html lang="fr">
       <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@600&display=swap"
-          rel="stylesheet"
-        />
+        <link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+        <link rel="preload" href="/fonts/anton-latin.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
         <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
         <link rel="icon" href="/icons/icon-192.png" />
-        <script src={`https://maps.googleapis.com/maps/api/js?key=${process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY}&libraries=places`} async></script>
       </head>
       <body>
         {children}
-        <footer style={{ textAlign: 'center', padding: '24px 5vw', fontSize: 13, color: 'var(--faint)' }}>
-          <a href="/mentions-legales" style={{ color: 'var(--faint)', marginRight: 16 }}>Mentions légales</a>
-          <a href="/cgu" style={{ color: 'var(--faint)', marginRight: 16 }}>CGU</a>
-          <a href="/confidentialite" style={{ color: 'var(--faint)' }}>Confidentialité</a>
-        </footer>
+        <SiteFooter />
         <CookieBanner />
         <Analytics />
       </body>

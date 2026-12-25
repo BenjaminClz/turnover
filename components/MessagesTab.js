@@ -7,9 +7,10 @@ import { avatarUrl } from '@/components/AvatarUpload';
 import { useSubscription } from '@/lib/use-subscription';
 import ReportButton from '@/components/ReportButton';
 import { SkeletonList } from '@/components/Skeleton';
+import { PhotoEmpty } from '@/components/app/blocks';
 import { Icon } from '@/components/icons';
 
-export default function MessagesTab({ user, profile, setUnreadCount, pendingConvTarget, clearPendingConvTarget, showToast }) {
+export default function MessagesTab({ user, profile, setUnreadCount, pendingConvTarget, clearPendingConvTarget, showToast, onNavigate }) {
   const supabase = createClient();
   const isClub = profile?.role === 'club';
   const { isActive } = useSubscription(isClub ? user.id : null);
@@ -166,11 +167,11 @@ export default function MessagesTab({ user, profile, setUnreadCount, pendingConv
 
   return (
     <div>
-      <h1 style={{ fontFamily: 'Inter, sans-serif', fontSize: 'clamp(1.5rem, 3.2vw, 1.9rem)', fontWeight: 600, letterSpacing: '-0.015em', color: 'var(--text)', marginBottom: 24 }}>Messages</h1>
+      <h1 className="tv-page-title" style={{ marginBottom: 24 }}>Messages</h1>
       {conversations.length === 0 ? (
-        <EmptyState icon="message" title="Aucune conversation" sub="Clique sur « Contacter » depuis un profil ou un besoin pour démarrer une discussion." />
+        <PhotoEmpty title="Aucune conversation" sub="Choisis « Contacter » sur un profil ou une annonce pour démarrer une discussion." action={{ label: 'Lancer une recherche', onClick: () => onNavigate('recherche') }} />
       ) : (
-        <div className="tv-messages-grid" style={{ background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 12, overflow: 'hidden', minHeight: 480 }}>
+        <div className="tv-messages-grid" style={{ background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 12, overflow: 'hidden', height: 'max(440px, min(680px, calc(100vh - 250px)))', gridTemplateRows: 'minmax(0, 1fr)' }}>
           <div className={activeConvId ? 'tv-messages-list-mobile-hidden' : ''} style={{ borderRight: '1px solid var(--line)', overflowY: 'auto' }}>
             {conversations.map((c) => {
               const other = otherOf(c);
@@ -178,7 +179,9 @@ export default function MessagesTab({ user, profile, setUnreadCount, pendingConv
               const locked = isLockedForMe(c);
               return (
                 <div key={c.id} className="tv-card" onClick={() => setActiveConvId(c.id)} style={{ padding: 16, borderBottom: '1px solid var(--line)', cursor: 'pointer', background: activeConvId === c.id ? 'rgba(212,255,63,0.08)' : 'transparent', display: 'flex', alignItems: 'center', gap: 12 }}>
-                  {url && <img src={url} alt="" style={{ width: 36, height: 36, borderRadius: 8, objectFit: 'cover', flexShrink: 0, opacity: locked ? 0.5 : 1 }} />}
+                  {url
+                    ? <img src={url} alt="" style={{ width: 42, height: 42, borderRadius: '50%', objectFit: 'cover', flexShrink: 0, opacity: locked ? 0.5 : 1 }} />
+                    : <span aria-hidden="true" style={{ width: 42, height: 42, borderRadius: '50%', flexShrink: 0, display: 'grid', placeItems: 'center', background: 'var(--surface-2)', border: '1px solid var(--line)', color: 'var(--text-2)', fontSize: 14, fontWeight: 600 }}>{(other?.nom || '?').split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase()}</span>}
                   <div style={{ flex: 1 }}>
                     <div style={{ fontWeight: 600, fontSize: 14, display: 'flex', alignItems: 'center', gap: 6 }}>
                       {other?.nom}
@@ -190,14 +193,14 @@ export default function MessagesTab({ user, profile, setUnreadCount, pendingConv
               );
             })}
           </div>
-          <div className={activeConvId ? '' : 'tv-messages-detail-mobile-hidden'} style={{ display: 'flex', flexDirection: 'column' }}>
+          <div className={activeConvId ? '' : 'tv-messages-detail-mobile-hidden'} style={{ display: 'flex', flexDirection: 'column', minHeight: 0 }}>
             {activeConv && (
               <button
                 className="tv-messages-back"
                 onClick={() => setActiveConvId(null)}
                 style={{ display: 'none', background: 'transparent', border: 'none', color: 'var(--lime)', fontSize: 13, fontWeight: 600, cursor: 'pointer', padding: '12px 16px', textAlign: 'left' }}
               >
-                ← Retour aux conversations
+                Retour aux conversations
               </button>
             )}
             {!activeConv ? (
@@ -225,14 +228,14 @@ export default function MessagesTab({ user, profile, setUnreadCount, pendingConv
               <>
                 <div style={{ padding: 16, borderBottom: '1px solid var(--line)', display: 'flex', alignItems: 'center', gap: 12 }}>
                   {avatarUrl(supabase, otherOf(activeConv)?.avatar_path) && (
-                    <img src={avatarUrl(supabase, otherOf(activeConv)?.avatar_path)} alt="" style={{ width: 40, height: 40, borderRadius: 8, objectFit: 'cover' }} />
+                    <img src={avatarUrl(supabase, otherOf(activeConv)?.avatar_path)} alt="" style={{ width: 40, height: 40, borderRadius: '50%', objectFit: 'cover' }} />
                   )}
                   <div>
                     <div style={{ fontWeight: 600 }}>{otherOf(activeConv)?.nom}</div>
                     <div style={{ fontSize: 12, color: 'var(--muted)' }}>{activeConv.context}</div>
                   </div>
                 </div>
-                <div style={{ flex: 1, padding: 16, overflowY: 'auto', maxHeight: 360, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <div style={{ flex: 1, padding: 16, overflowY: 'auto', minHeight: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
                   {messages.length === 0 && <div style={{ color: 'var(--muted)', fontSize: 13, textAlign: 'center', marginTop: 20 }}>Dis bonjour pour démarrer la conversation.</div>}
                   {messages.map((m) => (
                     <div key={m.id} style={{ display: 'flex', flexDirection: 'column', alignItems: m.sender_id === user.id ? 'flex-end' : 'flex-start', maxWidth: '75%', alignSelf: m.sender_id === user.id ? 'flex-end' : 'flex-start' }}>

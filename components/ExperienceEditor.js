@@ -360,7 +360,7 @@ export default function ExperienceEditor({ userId }) {
 
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 16 }}>
         <div>
-          <h3 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>Parcours</h3>
+          <h3 className="tv-h3" style={{ margin: 0 }}>Parcours</h3>
           <p style={{ margin: '4px 0 0', fontSize: 14, color: T.muted }}>
             Les clubs où tu as joué, visibles sur ton profil.
           </p>

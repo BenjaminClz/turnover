@@ -1,3 +1,9 @@
+/* Polices hébergées sur le site : plus rapide, et aucune donnée envoyée à Google Fonts */
+@font-face { font-family: 'Inter'; src: url('/fonts/inter-latin.woff2') format('woff2'); font-weight: 100 900; font-style: normal; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Inter'; src: url('/fonts/inter-latin-ext.woff2') format('woff2'); font-weight: 100 900; font-style: normal; font-display: swap; unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Anton'; src: url('/fonts/anton-latin.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Archivo'; src: url('/fonts/archivo-latin.woff2') format('woff2'); font-weight: 100 900; font-stretch: 62% 125%; font-style: normal; font-display: swap; }
+
 * { margin: 0; padding: 0; box-sizing: border-box; }
 
 /* ==========================================================================
@@ -66,8 +72,8 @@ html, body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
-  /* Chiffres à chasse fixe : les stats, compteurs et prix restent alignés */
-  font-variant-numeric: tabular-nums;
+  /* Pas de chasse fixe ici : elle élargit aussi les tirets (« e - mail »).
+     Elle est réservée aux chiffres alignés, via .tv-stat-v et .tv-num. */
   font-feature-settings: 'cv11', 'ss01';
 }
 
@@ -133,7 +139,7 @@ input::placeholder, textarea::placeholder { color: var(--faint); }
 
 .tv-messages-grid {
   display: grid;
-  grid-template-columns: 260px 1fr;
+  grid-template-columns: minmax(260px, 340px) 1fr;
 }
 .tv-messages-back {
   display: none;
@@ -144,13 +150,13 @@ input::placeholder, textarea::placeholder { color: var(--faint); }
     grid-template-columns: 1fr;
   }
   .tv-messages-list-mobile-hidden {
-    display: none;
+    display: none !important;
   }
   .tv-messages-detail-mobile-hidden {
-    display: none;
+    display: none !important;
   }
   .tv-messages-back {
-    display: block;
+    display: block !important;
   }
 }
 
@@ -261,8 +267,7 @@ input::placeholder, textarea::placeholder { color: var(--faint); }
 .tv-msg-fab:hover { border-color: var(--line-strong); }
 .tv-msg-fab:active { transform: scale(0.97); }
 @media (max-width: 640px) {
-  .tv-msg-fab { bottom: 16px !important; right: 16px !important; padding: 14px !important; }
-  .tv-msg-fab .tv-msg-label { display: none; }
+  .tv-msg-fab { bottom: 16px !important; right: 16px !important; }
 }
 
 .tv-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -333,10 +338,17 @@ button:focus:not(:focus-visible), a:focus:not(:focus-visible), [role="tab"]:focu
 .tv-stat:first-child { padding-left: 0; }
 .tv-stat:disabled { opacity: 1; }
 .tv-stat-l { font-size: 12px; color: var(--muted); }
+.tv-num { font-variant-numeric: tabular-nums; }
 .tv-stat-v { font-size: 16px; font-weight: 600; margin-top: 2px; color: var(--text); font-variant-numeric: tabular-nums; transition: color .12s ease; }
 .tv-stat[data-click="1"] { cursor: pointer; }
 .tv-stat[data-click="1"]:hover .tv-stat-v { color: var(--lime); }
 @media (max-width: 640px) { .tv-stat { padding: 10px 12px; } }
+
+/* Titre de page : même typographie que les pages publiques */
+.tv-page-title { font-family: 'Archivo', 'Inter', sans-serif; font-stretch: 114%; font-weight: 640; font-size: clamp(1.9rem, 3.8vw, 3.2rem); letter-spacing: -0.036em; line-height: 1.04; color: var(--text); }
+
+/* Titre de bloc */
+.tv-h3 { font-family: 'Archivo', 'Inter', sans-serif; font-stretch: 112%; font-weight: 620; font-size: 21px; letter-spacing: -0.026em; line-height: 1.2; color: var(--text); }
 
 /* En-tête de section : casse normale, hiérarchie par la taille et la graisse */
 .tv-section-label {

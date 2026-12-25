@@ -1,0 +1,262 @@
+/* ==========================================================================
+   PAGES PUBLIQUES — accueil, connexion, inscription, en-tête, pied de page
+   Même palette que l'application (voir globals.css). Deux ajouts seulement :
+   Archivo élargie pour les grands titres, et le fond « craie » pour respirer.
+   ========================================================================== */
+:root {
+  --chalk: #E8EEE9;
+  --chalk-ink: #0B1F1A;
+  --chalk-muted: #46584E;
+  --chalk-line: #BFCBC3;
+  --gutter: clamp(20px, 5vw, 72px);
+}
+
+.ts-wrap { width: 100%; max-width: 1384px; margin: 0 auto; padding-left: var(--gutter); padding-right: var(--gutter); }
+
+/* Titres */
+.ts-h1, .ts-h2 { font-family: 'Archivo', 'Inter', sans-serif; font-stretch: 116%; font-weight: 640; text-wrap: balance; }
+.ts-h1 { font-size: clamp(2.35rem, 5.7vw, 5.6rem); line-height: 1; letter-spacing: -0.038em; }
+.ts-h2 { font-size: clamp(1.95rem, 4.1vw, 3.9rem); line-height: 1.04; letter-spacing: -0.034em; }
+.ts-lead { font-size: clamp(1.05rem, 1.35vw, 1.25rem); line-height: 1.55; color: var(--text-2); text-wrap: pretty; }
+
+/* En-tête ------------------------------------------------------------------ */
+.ts-header { position: sticky; top: 0; z-index: 60; background: rgba(11,31,26,0.86); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid var(--line-soft); }
+.ts-header-in { display: flex; align-items: center; gap: 40px; height: 68px; }
+.ts-logo { display: inline-flex; align-items: center; gap: 10px; }
+.ts-logo img { width: 28px; height: 28px; border-radius: 6px; object-fit: contain; }
+.ts-logo span { font-family: 'Anton', sans-serif; font-size: 24px; letter-spacing: 0.02em; line-height: 1; }
+.ts-nav { display: flex; gap: 28px; font-size: 15px; font-weight: 500; color: var(--text-2); }
+.ts-nav a { padding: 8px 0; transition: color .12s var(--ease); }
+.ts-nav a:hover { color: var(--text); }
+.ts-header-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.ts-login { white-space: nowrap; padding: 0 14px; height: 40px; display: inline-flex; align-items: center; font-size: 14px; font-weight: 600; border-radius: var(--radius-md); }
+.ts-login:hover { background: rgba(255,255,255,0.06); }
+@media (max-width: 860px) { .ts-nav { display: none; } .ts-header-in { gap: 16px; height: 60px; } }
+@media (max-width: 480px) {
+  .ts-login { border: 1px solid var(--line); }
+  .ts-login + .tv-b { display: none; } /* le bouton principal est déjà dans la page */
+}
+
+/* Héros : le XV de départ --------------------------------------------------- */
+.ts-hero { position: relative; overflow: hidden; background: var(--bg); }
+.ts-hero-copy { position: relative; z-index: 2; pointer-events: none; }
+.ts-hero-copy > div { width: fit-content; }
+.ts-hero-copy h1, .ts-hero-copy p, .ts-hero-copy a { pointer-events: auto; width: fit-content; }
+.ts-hero-copy .ts-h1 { max-width: 13.5ch; }
+.ts-hero-copy .ts-lead { max-width: 39ch; margin-top: 24px; }
+.ts-cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
+.ts-b-xl { height: 54px; padding: 0 26px; font-size: 16px; }
+
+.ts-scene { display: block; width: 100%; }
+.ts-scene-wide { position: absolute; inset: 0; height: 100%; }
+.ts-scene-tall { display: none; }
+.ts-num { cursor: pointer; outline: none; }
+.ts-num text { font-family: 'Archivo', sans-serif; font-stretch: 112%; font-weight: 720; letter-spacing: -0.03em; fill: var(--text); transition: fill .15s var(--ease); }
+.ts-num .ts-foot { fill: #061410; opacity: .5; transition: fill .15s var(--ease), opacity .15s var(--ease); }
+.ts-num:hover text { fill: #fff; }
+.ts-num:hover .ts-foot { fill: var(--text); opacity: .22; }
+.ts-num[aria-pressed="true"] text { fill: var(--lime); }
+.ts-num[aria-pressed="true"] .ts-foot { fill: var(--lime); opacity: .34; }
+.ts-num:focus-visible .ts-foot { stroke: var(--lime); stroke-width: 2; opacity: .8; }
+
+/* Bandeau façon incrustation télé */
+.ts-lower { position: relative; z-index: 3; display: flex; align-items: stretch; width: fit-content; max-width: 100%; background: var(--chalk); color: var(--chalk-ink); }
+.ts-lower-n { display: grid; place-items: center; min-width: 92px; padding: 0 16px; background: var(--lime); font-family: 'Archivo', sans-serif; font-stretch: 112%; font-weight: 740; font-size: 44px; letter-spacing: -0.04em; line-height: 1; }
+.ts-lower-t { display: flex; flex-direction: column; justify-content: center; padding: 14px 28px 14px 22px; min-width: 232px; }
+.ts-lower-t strong { font-size: 19px; font-weight: 600; letter-spacing: -0.015em; line-height: 1.25; }
+.ts-lower-t span { font-size: 14px; color: var(--chalk-muted); }
+.ts-lower-a { display: flex; }
+.ts-lower-a a, .ts-lower-a button { display: flex; align-items: center; padding: 0 22px; font-size: 15px; font-weight: 600; border-left: 1px solid var(--chalk-line); transition: background .12s var(--ease); }
+.ts-lower-a a:hover, .ts-lower-a button:hover { background: #D6E0D9; }
+.ts-lower a:focus-visible, .ts-lower button:focus-visible { outline-color: var(--chalk-ink); outline-offset: -4px; }
+
+@media (min-width: 1101px) {
+  .ts-hero { height: clamp(660px, calc(100svh - 68px), 960px); display: flex; flex-direction: column; }
+  .ts-hero-copy { padding-top: clamp(36px, 7.2vh, 84px); }
+  .ts-hero-bottom { margin-top: auto; position: relative; z-index: 3; pointer-events: none; padding-bottom: 36px; }
+  .ts-hero-bottom .ts-lower { pointer-events: auto; }
+}
+@media (max-width: 1100px) {
+  .ts-hero-copy { padding-top: 36px; }
+  .ts-scene-wide { display: none; }
+  .ts-scene-tall { display: block; margin-top: 4px; max-width: 640px; margin-left: auto; margin-right: auto; }
+  .ts-hero-bottom { padding: 0; }
+  .ts-lower { width: 100%; flex-wrap: wrap; }
+  .ts-lower-n { min-width: 84px; font-size: 38px; }
+  .ts-lower-t { flex: 1; min-width: 0; padding: 14px 18px; }
+  .ts-lower-a { flex: 1 0 100%; border-top: 1px solid var(--chalk-line); }
+  .ts-lower-a a, .ts-lower-a button { flex: 1; justify-content: center; text-align: center; min-height: 54px; padding: 8px 12px; }
+  .ts-lower-a a:first-child, .ts-lower-a button:first-child { border-left: 0; }
+}
+
+@media (min-width: 1101px) and (max-width: 1300px) {
+  .ts-lower-n { min-width: 78px; font-size: 38px; }
+  .ts-lower-t { min-width: 0; padding: 14px 16px; }
+  .ts-lower-t span { font-size: 13px; }
+  .ts-lower-a a, .ts-lower-a button { padding: 0 14px; font-size: 14px; }
+}
+
+.ts-lower-a button { background: none; border-width: 0 0 0 1px; color: inherit; cursor: pointer; }
+
+/* Sections ----------------------------------------------------------------- */
+.ts-sec { padding: clamp(84px, 11vw, 168px) 0; scroll-margin-top: 60px; }
+.ts-sec-chalk { background: var(--chalk); color: var(--chalk-ink); }
+.ts-sec-chalk .ts-lead { color: var(--chalk-muted); }
+.ts-split { display: grid; gap: clamp(48px, 6vw, 104px); align-items: center; }
+@media (min-width: 980px) {
+  .ts-split { grid-template-columns: minmax(0, 1.04fr) minmax(0, 1fr); }
+  .ts-split-rev { grid-template-columns: minmax(0, 1fr) minmax(0, 1.04fr); }
+  .ts-split-rev > :first-child { order: 2; }
+}
+.ts-split .ts-lead { margin-top: 24px; max-width: 46ch; }
+.ts-points { list-style: none; margin-top: 36px; max-width: 520px; }
+.ts-points li { padding: 16px 0; border-top: 1px solid var(--line); font-size: 16px; line-height: 1.5; }
+.ts-points li:last-child { border-bottom: 1px solid var(--line); }
+.ts-sec-chalk .ts-points li { border-color: var(--chalk-line); }
+.ts-b-ink { background: var(--chalk-ink); color: var(--chalk); }
+.ts-b-ink:hover { background: #17352C; }
+.ts-sec-chalk :focus-visible { outline-color: var(--chalk-ink); }
+
+/* Photo pleine largeur */
+.ts-band { display: block; width: 100%; height: clamp(320px, 52vw, 780px); object-fit: cover; }
+
+/* Aperçus du produit -------------------------------------------------------- */
+.ts-shot { margin: 0; min-width: 0; }
+.ts-shot figcaption { margin-top: 14px; font-size: 13px; color: var(--muted); }
+.ts-sec-chalk .ts-shot figcaption { color: var(--chalk-muted); }
+.ts-screen { background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+.ts-sec-chalk .ts-screen { border-color: transparent; }
+.ts-screen-pad { padding: clamp(20px, 2.6vw, 36px); }
+.ts-pf-cover { display: block; width: 100%; height: clamp(150px, 15vw, 210px); object-fit: cover; }
+.ts-pf-cover + .ts-screen-pad { padding-top: 0; }
+.ts-pf-head { display: flex; gap: 22px; align-items: flex-start; padding-top: 18px; }
+.ts-pf-av { margin-top: -62px; }
+.ts-pf-num { display: inline-grid; place-items: center; margin-left: 12px; padding: 0 8px; height: 26px; background: var(--lime); color: var(--on-lime); font-family: 'Archivo', sans-serif; font-stretch: 112%; font-weight: 740; font-size: 15px; vertical-align: 4px; }
+.ts-pf-av { width: 92px; height: 92px; flex-shrink: 0; border-radius: 999px; display: grid; place-items: center; background: var(--surface-2); border: 4px solid var(--bg); font-size: 28px; font-weight: 600; color: var(--text-2); }
+.ts-pf-name { font-size: clamp(1.4rem, 2vw, 1.75rem); font-weight: 600; letter-spacing: -0.02em; line-height: 1.2; }
+.ts-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.ts-tag { font-size: 13px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--text-2); white-space: nowrap; }
+.ts-tag-on { background: var(--lime-soft); border-color: transparent; color: var(--lime); font-weight: 600; }
+.ts-pf-nums { display: grid; grid-template-columns: repeat(4, 1fr); margin: 28px 0 0; border-top: 1px solid var(--line-soft); border-bottom: 1px solid var(--line-soft); }
+.ts-pf-nums div { padding: 14px 0; }
+.ts-pf-nums dt { font-size: 12px; color: var(--muted); }
+.ts-pf-nums dd, .ts-inbox time { font-variant-numeric: tabular-nums; }
+.ts-pf-nums dd { font-size: 17px; font-weight: 600; margin-top: 2px; }
+.ts-pf-body { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 28px; align-items: center; padding-top: 24px; }
+.ts-pf-clubs { list-style: none; display: grid; gap: 16px; }
+.ts-pf-clubs b { display: block; font-size: 14px; font-weight: 600; }
+.ts-pf-clubs span { font-size: 13px; color: var(--muted); }
+.ts-radar { width: 100%; height: auto; display: block; }
+.ts-radar text { font-size: 12.5px; fill: var(--muted); }
+@media (max-width: 520px) {
+  .ts-pf-head { gap: 16px; } .ts-pf-av { width: 72px; height: 72px; margin-top: -48px; font-size: 22px; }
+  .ts-pf-nums { grid-template-columns: repeat(2, 1fr); } .ts-pf-nums div:nth-child(n+3) { padding-top: 0; }
+  .ts-pf-body { grid-template-columns: 1fr; }
+}
+
+.ts-ad { padding: clamp(20px, 2.4vw, 32px); border-bottom: 1px solid var(--line); }
+.ts-ad-top { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; }
+.ts-ad-title { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.2; }
+.ts-ad-meta { font-size: 14px; color: var(--muted); margin-top: 6px; }
+.ts-ad-txt { font-size: 15px; line-height: 1.6; color: var(--text-2); margin-top: 16px; }
+.ts-inbox { list-style: none; }
+.ts-inbox li { display: flex; gap: 14px; align-items: center; padding: 16px clamp(20px, 2.4vw, 32px); }
+.ts-inbox li + li { border-top: 1px solid var(--line-soft); }
+.ts-inbox-av { width: 40px; height: 40px; flex-shrink: 0; border-radius: 999px; display: grid; place-items: center; background: var(--surface-2); border: 1px solid var(--line); font-size: 13px; font-weight: 600; color: var(--text-2); }
+.ts-inbox-main { min-width: 0; flex: 1; }
+.ts-inbox-main b { font-size: 15px; font-weight: 600; }
+.ts-inbox-main p { font-size: 14px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ts-inbox time { font-size: 13px; color: var(--muted); white-space: nowrap; }
+.ts-new { width: 8px; height: 8px; border-radius: 999px; background: var(--lime); flex-shrink: 0; }
+
+/* Staff : photo à côté de la liste */
+.ts-staff { display: grid; gap: clamp(40px, 5vw, 88px); }
+.ts-staff-photo { width: 100%; height: clamp(300px, 70vw, 520px); object-fit: cover; }
+@media (min-width: 980px) { .ts-staff { grid-template-columns: minmax(0, .74fr) minmax(0, 1fr); } .ts-staff-photo { height: 100%; min-height: 620px; } }
+
+/* Feuille de staff ----------------------------------------------------------- */
+.ts-staff-head { max-width: 21ch; }
+.ts-roster { list-style: none; margin-top: clamp(32px, 4vw, 60px); border-top: 1px solid var(--line); }
+.ts-roster a { display: grid; gap: 6px; padding: clamp(18px, 1.7vw, 24px) 0; border-bottom: 1px solid var(--line); transition: color .12s var(--ease), background .12s var(--ease); }
+.ts-roster strong { font-family: 'Archivo', sans-serif; font-stretch: 114%; font-weight: 600; font-size: clamp(1.4rem, 2.2vw, 2rem); letter-spacing: -0.03em; line-height: 1.1; }
+.ts-roster span { font-size: 16px; line-height: 1.5; color: var(--muted); }
+.ts-roster a:hover strong { color: var(--lime); }
+
+/* Annonces en ligne ---------------------------------------------------------- */
+.ts-live { list-style: none; margin-top: 48px; border-top: 1px solid var(--line); }
+.ts-live a { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.1fr) minmax(0, 1.2fr) minmax(0, .6fr); gap: 4px 32px; align-items: center; padding: 22px 0; border-bottom: 1px solid var(--line); }
+.ts-live strong { font-size: 20px; font-weight: 600; letter-spacing: -0.015em; }
+.ts-live a:hover strong { color: var(--lime); }
+.ts-live span { font-size: 15px; color: var(--muted); }
+@media (max-width: 720px) { .ts-live a { grid-template-columns: 1fr; } }
+
+/* Questions ------------------------------------------------------------------- */
+.ts-faq { display: grid; gap: clamp(36px, 5vw, 96px); }
+@media (min-width: 980px) { .ts-faq { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); } }
+.ts-faq details { border-top: 1px solid var(--chalk-line); }
+.ts-faq details:last-child { border-bottom: 1px solid var(--chalk-line); }
+.ts-faq summary { display: flex; justify-content: space-between; align-items: center; gap: 24px; padding: 22px 0; font-size: clamp(1.05rem, 1.4vw, 1.25rem); font-weight: 600; letter-spacing: -0.015em; cursor: pointer; list-style: none; }
+.ts-faq summary::-webkit-details-marker { display: none; }
+.ts-faq summary svg { flex-shrink: 0; transition: transform .2s var(--ease); }
+.ts-faq details[open] summary svg { transform: rotate(45deg); }
+.ts-faq details p { padding: 0 48px 26px 0; font-size: 16px; line-height: 1.6; color: var(--chalk-muted); max-width: 62ch; }
+
+/* Appel final : le titre au-dessus, la photo se fond dessous ------------------------------ */
+.ts-final { padding-top: clamp(80px, 8vw, 128px); overflow: hidden; }
+.ts-final .ts-wrap { position: relative; z-index: 1; }
+.ts-final .ts-h2 { font-size: clamp(2.3rem, 5.6vw, 5.4rem); line-height: 1; max-width: 18ch; }
+.ts-final-photo { display: block; width: 100%; height: clamp(440px, 50vw, 860px); margin-top: clamp(-72px, -4vw, -24px); object-fit: cover; -webkit-mask-image: linear-gradient(transparent, #000 30%); mask-image: linear-gradient(transparent, #000 30%); }
+
+/* Pied de page ------------------------------------------------------------------- */
+.ts-footer { border-top: 1px solid var(--line-soft); padding: 64px 0 40px; font-size: 14px; }
+.ts-footer-top { display: grid; gap: 40px; grid-template-columns: 1.8fr repeat(3, 1fr); }
+.ts-footer p { color: var(--muted); margin-top: 16px; max-width: 32ch; line-height: 1.6; }
+.ts-footer h2 { font-size: 14px; font-weight: 600; letter-spacing: 0; margin-bottom: 14px; }
+.ts-footer ul { list-style: none; display: grid; gap: 10px; }
+.ts-footer li a { color: var(--muted); transition: color .12s var(--ease); }
+.ts-footer li a:hover { color: var(--text); }
+.ts-footer-end { margin-top: 56px; padding-top: 24px; border-top: 1px solid var(--line-soft); color: var(--muted); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; }
+.ts-footer-end a { color: var(--text-2); text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 860px) { .ts-footer-top { grid-template-columns: 1fr 1fr; } .ts-footer-top > :first-child { grid-column: 1 / -1; } }
+
+.ts-footer-min { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 24px; padding: 24px 5vw 32px; font-size: 13px; color: var(--muted); }
+.ts-footer-min a:hover { color: var(--text); }
+
+/* Connexion / inscription ----------------------------------------------------------- */
+.ts-auth { min-height: 100svh; display: grid; }
+.ts-auth-side { position: relative; overflow: hidden; display: none; border-left: 1px solid var(--line-soft); }
+.ts-auth-side img { object-fit: cover; position: absolute; inset: 0; width: 100%; height: 100%; }
+.ts-auth-main { display: flex; flex-direction: column; min-height: 100svh; padding: 28px var(--gutter) 24px; }
+.ts-auth-form { width: 100%; max-width: 440px; margin: auto; padding: 48px 0; }
+.ts-auth-form h1 { font-family: 'Archivo', sans-serif; font-stretch: 114%; font-weight: 640; font-size: clamp(1.8rem, 3vw, 2.35rem); letter-spacing: -0.034em; line-height: 1.08; }
+.ts-auth-sub { color: var(--muted); font-size: 15px; line-height: 1.55; margin: 10px 0 30px; }
+.ts-auth-sub a, .ts-auth-alt a, .ts-auth-alt button, .ts-link { color: var(--text); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line-strong); }
+.ts-auth-sub a:hover, .ts-auth-alt a:hover, .ts-link:hover { text-decoration-color: var(--lime); }
+.ts-auth .tv-input { height: 48px; font-size: 16px; }
+.ts-auth-alt { margin-top: 24px; font-size: 14px; color: var(--muted); line-height: 1.6; }
+.ts-link { background: none; border: 0; padding: 0; font-size: 14px; cursor: pointer; }
+.ts-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; margin-bottom: 24px; border: 1px solid var(--line); border-radius: 10px; }
+.ts-seg button { height: 42px; border: 0; border-radius: 7px; background: transparent; color: var(--muted); font-size: 15px; font-weight: 600; cursor: pointer; transition: background .12s var(--ease), color .12s var(--ease); }
+.ts-seg button:hover { color: var(--text); }
+.ts-seg button[aria-pressed="true"] { background: var(--text); color: var(--bg); }
+.ts-duo { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.ts-pass { position: relative; }
+.ts-pass .tv-input { padding-right: 92px; }
+.ts-pass button { position: absolute; right: 6px; top: 6px; height: 36px; padding: 0 10px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); font-size: 13px; font-weight: 600; cursor: pointer; }
+.ts-pass button:hover { color: var(--text); background: rgba(255,255,255,0.05); }
+.ts-err { color: var(--danger); font-size: 14px; line-height: 1.5; margin-bottom: 16px; }
+@media (min-width: 1000px) { .ts-auth-form { margin: auto 0; } .ts-auth { grid-template-columns: minmax(480px, .82fr) 1fr; } .ts-auth-side { display: block; } }
+
+/* Pages de texte (mentions légales, CGU, confidentialité) ------------------------------ */
+.ts-legal { max-width: 760px; margin: 0 auto; padding: clamp(48px, 7vw, 96px) var(--gutter) 96px; }
+.ts-legal h1 { font-family: 'Archivo', sans-serif; font-stretch: 114%; font-weight: 640; font-size: clamp(2rem, 4.4vw, 3.2rem); letter-spacing: -0.034em; line-height: 1.05; margin-bottom: 12px; }
+.ts-legal-date { color: var(--muted); font-size: 14px; margin-bottom: 48px; }
+.ts-legal section { padding: 28px 0; border-top: 1px solid var(--line-soft); }
+.ts-legal h2 { font-size: 18px; margin-bottom: 12px; }
+.ts-legal section > div { font-size: 16px; line-height: 1.7; color: var(--text-2); }
+.ts-legal section a { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+
+/* Information cookies : une carte discrète, pas un bandeau pleine largeur ------------------ */
+.ts-cookie { position: fixed; right: 20px; bottom: 20px; z-index: 500; display: flex; align-items: center; gap: 16px; max-width: 440px; padding: 14px 16px; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow-pop); font-size: 13px; line-height: 1.5; color: var(--text-2); }
+.ts-cookie a { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 640px) { .ts-cookie { left: 12px; right: 12px; bottom: 12px; max-width: none; } }

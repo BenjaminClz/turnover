@@ -3,7 +3,8 @@
 import { useState, useEffect } from 'react';
 import { createClient } from '@/lib/supabase-client';
 import { SPORTS, NIVEAUX, URGENCES, ROLE_LABELS } from '@/lib/constants';
-import { EmptyState, GhostButton, TextInput, Select, Field, PageTitle, PageSubtitle } from '@/components/ui';
+import { EmptyState, TextInput, Select, Field } from '@/components/ui';
+import { AppHero } from '@/components/app/blocks';
 import { geocodeVille, distanceKm } from '@/lib/geo';
 import { avatarUrl } from '@/components/AvatarUpload';
 import ReportButton from '@/components/ReportButton';
@@ -170,53 +171,47 @@ export default function SearchTab({ user, viewerRole, showToast, onContact, onVi
 
   return (
     <div>
-      <PageTitle>Rechercher</PageTitle>
-      <PageSubtitle>{isClub ? 'Trouve les profils les plus proches de toi, partout en France.' : 'Trouve les clubs et profils les plus proches de toi, partout en France.'}</PageSubtitle>
+      <AppHero
+        compact photo="melee" position="50% 48%"
+        title={isClub ? 'Trouve ton prochain joueur' : 'Trouve ton prochain club'}
+        lead="Indique ta ville, les résultats s’affichent du plus proche au plus loin."
+      >
+        <form className="ta-search" onSubmit={(e) => { e.preventDefault(); handleLocate(); }}>
+          <label>
+            <span>Autour de</span>
+            <input autoFocus value={villeInput} onChange={(e) => setVilleInput(e.target.value)} placeholder="Ta ville" autoComplete="address-level2" />
+          </label>
+          <button type="submit" disabled={geocodingOrigin}>{geocodingOrigin ? 'Recherche…' : 'Rechercher'}</button>
+        </form>
+      </AppHero>
 
-      <div className="tv-panel" style={{ marginBottom: 32 }}>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: 12, alignItems: 'end', marginBottom: 18 }}>
-          <Field label="Chercher autour de">
-            <TextInput autoFocus value={villeInput} onChange={(e) => setVilleInput(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleLocate(); } }} placeholder="Ta ville (ex. Annemasse, Lyon, Paris…)" />
-          </Field>
-          <button className="tv-b tv-b-primary" onClick={handleLocate} disabled={geocodingOrigin} style={{ height: 52 }}>
-            {geocodingOrigin ? '…' : 'Localiser'}
-          </button>
+      {originCoords && (
+        <div className="ta-chips" role="group" aria-label="Rayon de recherche" style={{ marginBottom: 28 }}>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginRight: 8 }}><Icon name="pin" size={15} />Autour de {originCoords.label}</span>
+          {RAYONS.map((r) => (
+            <button key={r} type="button" aria-pressed={rayon === r} onClick={() => setRayon(r)}>{r === 'Toute la France' ? r : `${r} km`}</button>
+          ))}
         </div>
+      )}
 
-        <div className="tv-grid-2" style={{ gap: 14, marginBottom: 18 }}>
-          <Field label="Catégorie">
-            <Select value={searchCategory} onChange={(e) => setSearchCategory(e.target.value)} options={
-              isClub
-                ? [{ value: 'Tous', label: 'Toutes les catégories' }, { value: 'joueur', label: 'Joueurs' }, ...STAFF_ROLES.map((r) => ({ value: r, label: ROLE_LABELS[r] }))]
-                : [{ value: 'club', label: 'Clubs' }, { value: 'joueur', label: 'Joueurs' }, ...STAFF_ROLES.map((r) => ({ value: r, label: ROLE_LABELS[r] }))]
-            } />
-          </Field>
-          <Field label="Sport"><Select value={searchSport} onChange={(e) => setSearchSport(e.target.value)} options={['Tous', ...SPORTS]} /></Field>
-        </div>
-        <div className="tv-grid-2" style={{ gap: 14, marginBottom: 18 }}>
-          <Field label="Niveau"><Select value={searchNiveau} onChange={(e) => setSearchNiveau(e.target.value)} options={['Tous', ...NIVEAUX]} /></Field>
-          <Field label="Nom / prénom"><TextInput value={searchName} onChange={(e) => setSearchName(e.target.value)} placeholder="Rechercher par nom…" /></Field>
-        </div>
-
-        {originCoords && (
-          <div>
-            <div style={{ fontSize: 13, color: 'var(--muted)', marginBottom: 10, fontWeight: 600 }}>Rayon de recherche</div>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              {RAYONS.map((r) => (
-                <button key={r} onClick={() => setRayon(r)} style={{ padding: '7px 16px', borderRadius: 12, fontSize: 13, fontWeight: 600, cursor: 'pointer', border: '1.5px solid ' + (rayon === r ? 'var(--lime)' : 'var(--line)'), background: rayon === r ? 'rgba(212,255,63,0.12)' : 'transparent', color: rayon === r ? 'var(--lime)' : 'var(--muted)' }}>
-                  {r === 'Toute la France' ? r : `${r} km`}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-        {originCoords && <div style={{ fontSize: 13, color: 'var(--muted)', marginTop: 14, display: 'flex', alignItems: 'center', gap: 6 }}><Icon name="pin" size={14} />Localisé : {originCoords.label}</div>}
+      <div className="ta-filters" style={{ marginBottom: 28 }}>
+        <Field label="Catégorie">
+          <Select value={searchCategory} onChange={(e) => setSearchCategory(e.target.value)} options={
+            isClub
+              ? [{ value: 'Tous', label: 'Toutes les catégories' }, { value: 'joueur', label: 'Joueurs' }, ...STAFF_ROLES.map((r) => ({ value: r, label: ROLE_LABELS[r] }))]
+              : [{ value: 'club', label: 'Clubs' }, { value: 'joueur', label: 'Joueurs' }, ...STAFF_ROLES.map((r) => ({ value: r, label: ROLE_LABELS[r] }))]
+          } />
+        </Field>
+        {/* Le filtre sport réapparaîtra dès que plusieurs sports seront actifs (lib/constants.js) */}
+        {SPORTS.length > 1 && <Field label="Sport"><Select value={searchSport} onChange={(e) => setSearchSport(e.target.value)} options={['Tous', ...SPORTS]} /></Field>}
+        <Field label="Niveau"><Select value={searchNiveau} onChange={(e) => setSearchNiveau(e.target.value)} options={['Tous', ...NIVEAUX]} /></Field>
+        <Field label="Nom"><TextInput value={searchName} onChange={(e) => setSearchName(e.target.value)} placeholder={isClub ? 'Nom du joueur' : 'Nom du club ou du joueur'} /></Field>
       </div>
 
       {loading ? (
         <SkeletonList count={4} />
       ) : !hasActiveFilter ? (
-        <EmptyState icon="search" title="Lance ta recherche" sub="Renseigne une ville, un sport, un niveau ou un nom pour voir les profils correspondants." />
+        <EmptyState icon="search" title="Lance ta recherche" sub="Indique une ville ou un nom pour voir les profils." />
       ) : (
         <>
           <div role="tablist" aria-label="Affichage des résultats" style={{ display: 'inline-flex', padding: 3, gap: 2, border: '1px solid var(--line)', borderRadius: 8, background: 'var(--surface)', marginBottom: 20 }}>
@@ -231,7 +226,7 @@ export default function SearchTab({ user, viewerRole, showToast, onContact, onVi
             <div>
               <SearchMap markers={mapMarkers} onMarkerClick={handleMarkerClick} />
               <div style={{ display: 'flex', gap: 18, flexWrap: 'wrap', marginTop: 14, fontSize: 13, color: 'var(--muted)' }}>
-                {showNeeds && <span><span style={{ color: 'var(--lime)' }}>●</span> Besoins clubs</span>}
+                {showNeeds && <span><span style={{ color: 'var(--lime)' }}>●</span> Postes ouverts</span>}
                 {showPlayers && <span><span style={{ color: 'var(--info)' }}>●</span> Joueurs</span>}
                 {showStaffRoles.length > 0 && <span><span style={{ color: 'var(--warning)' }}>●</span> Staff</span>}
               </div>
@@ -240,7 +235,7 @@ export default function SearchTab({ user, viewerRole, showToast, onContact, onVi
             <div style={{ display: 'grid', gap: 32 }}>
               {showNeeds && filteredNeeds.length > 0 && (
                 <div>
-                  <h2 style={{ fontSize: 16, color: 'var(--text)', marginBottom: 16, fontWeight: 600 }}>Besoins clubs ({filteredNeeds.length})</h2>
+                  <h2 className="tv-h3" style={{ marginBottom: 16 }}>Postes ouverts ({filteredNeeds.length})</h2>
                   <div style={CARD_GRID}>
                     {filteredNeeds.map((n) => (
                       <ResultCard key={n.id} title={n.club} verified={n.profiles?.verified} details={`${needDetails(n)} · ${n.ville}`} distance={n._distance} showContact={n.owner_id !== user.id} onContact={() => onContact(n.owner_id, n.club, needDetails(n), n.id)} onClickProfile={() => onOpenProfile(n.owner_id)} avatarPath={n.profiles?.avatar_path} supabase={supabase} featured={n._featured} reportProps={{ targetType: 'club_need', targetId: n.id, targetOwnerId: n.owner_id, reporterId: user.id, showToast }} favoriteProps={{ targetType: 'club_need', targetId: n.id, ownerId: user.id }} />
@@ -251,7 +246,7 @@ export default function SearchTab({ user, viewerRole, showToast, onContact, onVi
 
               {showPlayers && filteredPlayers.length > 0 && (
                 <div>
-                  <h2 style={{ fontSize: 16, color: 'var(--text)', marginBottom: 16, fontWeight: 600 }}>Joueurs ({filteredPlayers.length})</h2>
+                  <h2 className="tv-h3" style={{ marginBottom: 16 }}>Joueurs ({filteredPlayers.length})</h2>
                   <div style={CARD_GRID}>
                     {filteredPlayers.map((p) => (
                       <ResultCard key={p.id} title={p.profiles?.nom} details={`${p.poste} · ${p.niveau} · ${p.ville}`} distance={p._distance} showContact={p.owner_id !== user.id} onContact={() => onContact(p.owner_id, p.profiles?.nom, `${p.poste} · ${p.ville}`)} onClickProfile={() => onOpenProfile(p.owner_id)} avatarPath={p.profiles?.avatar_path} supabase={supabase} reportProps={{ targetType: 'player_listing', targetId: p.id, targetOwnerId: p.owner_id, reporterId: user.id, showToast }} favoriteProps={{ targetType: 'player_listing', targetId: p.id, ownerId: user.id }} />
@@ -265,7 +260,7 @@ export default function SearchTab({ user, viewerRole, showToast, onContact, onVi
                 if (list.length === 0) return null;
                 return (
                   <div key={role}>
-                    <h2 style={{ fontSize: 16, color: 'var(--text)', marginBottom: 16, fontWeight: 600 }}>{ROLE_LABELS[role]} ({list.length})</h2>
+                    <h2 className="tv-h3" style={{ marginBottom: 16 }}>{ROLE_LABELS[role]} ({list.length})</h2>
                     <div style={CARD_GRID}>
                       {list.map((s) => (
                         <ResultCard key={s.id} title={s.profiles?.nom} details={`${staffDetails(s)} · ${s.ville}`} distance={s._distance} showContact={s.owner_id !== user.id} onContact={() => onContact(s.owner_id, s.profiles?.nom, staffDetails(s))} onClickProfile={() => onOpenProfile(s.owner_id)} avatarPath={s.profiles?.avatar_path} supabase={supabase} reportProps={{ targetType: 'staff_listing', targetId: s.id, targetOwnerId: s.owner_id, reporterId: user.id, showToast }} favoriteProps={{ targetType: 'staff_listing', targetId: s.id, ownerId: user.id }} />
@@ -316,7 +311,7 @@ function ResultCard({ title, verified, details, distance, showContact, onContact
       <div style={{ fontSize: 13, color: 'var(--muted)', lineHeight: 1.4, marginBottom: distance != null ? 2 : 14 }}>{details}</div>
       {distance != null && <div style={{ fontSize: 12, color: 'var(--lime)', marginBottom: 14 }}>{distance.toFixed(0)} km</div>}
       {showContact && (
-        <button className="tv-btn" onClick={onContact} style={{ width: '100%', marginTop: 8, background: 'var(--lime)', color: 'var(--on-lime)', border: 'none', padding: '9px 0', borderRadius: 8, fontWeight: 600, fontSize: 13, cursor: 'pointer' }}>
+        <button type="button" className="tv-b tv-b-secondary tv-b-block" onClick={onContact} style={{ marginTop: 'auto' }}>
           Contacter
         </button>
       )}

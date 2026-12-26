@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Icon } from '@/components/icons';
+import { photo } from '@/lib/images';
 
 export default function ProfileMediaGrid({ items }) {
   const [lightboxIdx, setLightboxIdx] = useState(null);
@@ -18,9 +19,9 @@ export default function ProfileMediaGrid({ items }) {
             style={{ position: 'relative', display: 'block', borderRadius: 8, overflow: 'hidden', border: '1px solid var(--line)', padding: 0, cursor: 'pointer', background: 'var(--bg)' }}
           >
             {it.media_type === 'video' ? (
-              <video src={it.url} style={{ width: '100%', height: 'auto', display: 'block' }} />
+              <video src={it.url} preload="metadata" style={{ width: '100%', height: 'auto', display: 'block' }} />
             ) : (
-              <img src={it.url} alt="" style={{ width: '100%', height: 'auto', display: 'block' }} />
+              <img {...photo(it.url, '(max-width: 700px) 33vw, 300px')} alt="" loading="lazy" decoding="async" style={{ width: '100%', height: 'auto', display: 'block' }} />
             )}
             {it.media_type === 'video' && (
               <span style={{ position: 'absolute', top: 6, right: 6, fontSize: 14, filter: 'drop-shadow(0 0 3px rgba(0,0,0,0.6))' }}>▶️</span>
@@ -45,7 +46,7 @@ export default function ProfileMediaGrid({ items }) {
             {items[lightboxIdx].media_type === 'video' ? (
               <video src={items[lightboxIdx].url} controls autoPlay style={{ maxWidth: '90vw', maxHeight: '85vh', borderRadius: 8 }} />
             ) : (
-              <img src={items[lightboxIdx].url} alt="" style={{ maxWidth: '90vw', maxHeight: '85vh', objectFit: 'contain', borderRadius: 8 }} />
+              <img {...photo(items[lightboxIdx].url, '90vw', [640, 1080, 1920])} alt="" style={{ maxWidth: '90vw', maxHeight: '85vh', objectFit: 'contain', borderRadius: 8 }} />
             )}
           </div>
         </div>

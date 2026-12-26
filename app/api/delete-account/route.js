@@ -23,14 +23,14 @@ export async function POST(request) {
     await supabaseAdmin.from('messages').delete().eq('sender_id', userId);
     await supabaseAdmin.from('conversations').delete().or(`participant_1.eq.${userId},participant_2.eq.${userId}`);
 
-    // Tente de supprimer les fichiers de la galerie/avatar (best effort, ne bloque pas si ça échoue)
-    try {
-      const { data: files } = await supabaseAdmin.storage.from('avatars').list(userId);
-      if (files?.length) {
-        await supabaseAdmin.storage.from('avatars').remove(files.map((f) => `${userId}/${f.name}`));
+    // Photos et vidéos : photo de profil, galerie et publications (ne bloque pas si ça échoue)
+    for (const espace of ['avatars', 'gallery']) {
+      try {
+        const { data: files } = await supabaseAdmin.storage.from(espace).list(userId, { limit: 1000 });
+        if (files?.length) await supabaseAdmin.storage.from(espace).remove(files.map((f) => `${userId}/${f.name}`));
+      } catch {
+        // non bloquant
       }
-    } catch {
-      // non bloquant
     }
 
     await supabaseAdmin.from('profils_prives').delete().eq('id', userId);

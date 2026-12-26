@@ -1,20 +1,24 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { createClient } from '@/lib/supabase-client';
 import { TextArea } from '@/components/ui';
 import { avatarUrl } from '@/components/AvatarUpload';
 import ConfirmDialog from '@/components/ConfirmDialog';
 import { ROLE_LABELS } from '@/lib/constants';
 import { SkeletonFeed } from '@/components/Skeleton';
-import { toWebImage, isHeicFile, isHeicPath, heicError } from '@/lib/heic';
+import { preparerPhoto, isHeicPath, heicError } from '@/lib/heic';
 import HomeHero, { useHomeData, matchesMe } from '@/components/app/HomeHero';
 import { useBlocage } from '@/lib/blocage';
+import CoupDeMain from '@/components/app/CoupDeMain';
 import { NUMEROS } from '@/lib/constants';
 import { needTitle, needSub } from '@/lib/needs';
+import { photo } from '@/lib/images';
+import { lire, garder } from '@/lib/memoire';
 
 const C = { bg: 'var(--bg)', panel: 'var(--surface)', line: 'var(--line)', soft: 'var(--surface-2)', text: 'var(--text)', muted: 'var(--muted)', sub: 'var(--text-2)', lime: 'var(--lime)', ink: 'var(--on-lime)' };
 const MAX_FILES = 10;
+const PAR_PAGE = 12;
 const LONG_TEXT = 180;
 
 const initials = (name) => (name || '?').split(' ').map((w) => w[0]).filter(Boolean).slice(0, 2).join('').toUpperCase();
@@ -87,9 +91,9 @@ function MediaCarousel({ media, onDoubleTap, pop }) {
     <div style={{ marginTop: 10 }}>
       <div onDoubleClick={onDoubleTap} style={{ position: 'relative', borderRadius: 6, overflow: 'hidden', background: '#000', border: `1px solid ${C.line}`, userSelect: 'none' }}>
         {current.type === 'video' ? (
-          <video src={current.url} controls style={{ width: '100%', maxHeight: 600, objectFit: 'contain', display: 'block' }} />
+          <video src={current.url} controls preload="metadata" style={{ width: '100%', maxHeight: 600, objectFit: 'contain', display: 'block' }} />
         ) : (
-          <img src={current.url} alt="" draggable={false} style={{ width: '100%', maxHeight: 600, objectFit: 'contain', display: 'block' }} />
+          <img {...photo(current.url, '(max-width: 800px) 100vw, 760px', [640, 1080, 1920])} alt="" loading="lazy" decoding="async" draggable={false} style={{ width: '100%', maxHeight: 600, objectFit: 'contain', display: 'block' }} />
         )}
         {pop && (
           <span style={{ position: 'absolute', top: '50%', left: '50%', color: C.lime, animation: 'fd-pop .9s ease forwards', pointerEvents: 'none', filter: 'drop-shadow(0 4px 16px rgba(0,0,0,.45))' }}>
@@ -115,6 +119,27 @@ function MediaCarousel({ media, onDoubleTap, pop }) {
       )}
     </div>
   );
+}
+
+// Une seule requête par page : publications, auteurs, mentions « J'aime » et commentaires arrivent ensemble.
+// Si la base ne sait pas relier ces tables entre elles, on les lit l'une après l'autre.
+const AUTEUR = 'profiles!author_id(nom, avatar_path, role)';
+const COMMENTAIRE = `id, post_id, author_id, content, created_at, ${AUTEUR}`;
+async function lireFil(supabase, avant) {
+  const page = (champs) => {
+    const q = supabase.from('posts').select(champs).order('created_at', { ascending: false }).limit(PAR_PAGE);
+    return avant ? q.lt('created_at', avant) : q;
+  };
+  const tout = await page(`*, ${AUTEUR}, post_likes(user_id), post_comments(${COMMENTAIRE})`);
+  if (!tout.error) return tout;
+  const { data, error } = await page(`*, ${AUTEUR}`);
+  if (error || !data.length) return { data, error };
+  const ids = data.map((p) => p.id), de = (l, p) => (l || []).filter((x) => x.post_id === p.id);
+  const [{ data: likes }, { data: comments }] = await Promise.all([
+    supabase.from('post_likes').select('post_id, user_id').in('post_id', ids),
+    supabase.from('post_comments').select(COMMENTAIRE).in('post_id', ids),
+  ]);
+  return { data: data.map((p) => ({ ...p, post_likes: de(likes, p), post_comments: de(comments, p) })) };
 }
 
 export default function FeedTab({ user, profile, showToast, onContact, onViewGallery, onOpenProfile, onNavigate }) {
@@ -144,42 +169,48 @@ export default function FeedTab({ user, profile, showToast, onContact, onViewGal
   const [allCommentsOpen, setAllCommentsOpen] = useState({});
   const [commentDrafts, setCommentDrafts] = useState({});
 
-  const load = async () => {
-    setLoading(true);
-    const { data: postsData, error } = await supabase
-      .from('posts')
-      .select('*, profiles(nom, avatar_path, role)')
-      .order('created_at', { ascending: false })
-      .limit(50);
-    if (error) { showToast('Erreur de chargement du fil.'); setLoading(false); return; }
+  const [finDuFil, setFinDuFil] = useState(false);
+  const enCours = useRef(false);
+
+  const recevoir = (rows, suite) => {
+    const likes = {}, comments = {};
+    rows.forEach((p) => {
+      likes[p.id] = { count: p.post_likes?.length || 0, likedByMe: (p.post_likes || []).some((l) => l.user_id === user.id) };
+      comments[p.id] = [...(p.post_comments || [])].sort((a, b) => (a.created_at < b.created_at ? -1 : 1));
+    });
     // Anciennes photos HEIC, illisibles hors Safari : masquées tant qu'elles ne sont pas converties
-    setPosts((postsData || [])
-      .map((p) => (Array.isArray(p.media) ? { ...p, media: p.media.filter((m) => !isHeicPath(m.url)) } : p))
-      .filter((p) => p.content || p.media_url || p.media?.length));
-
-    const ids = (postsData || []).map((p) => p.id);
-    if (ids.length > 0) {
-      const { data: likesData } = await supabase.from('post_likes').select('post_id, user_id').in('post_id', ids);
-      const grouped = {};
-      (likesData || []).forEach((l) => {
-        if (!grouped[l.post_id]) grouped[l.post_id] = { count: 0, likedByMe: false };
-        grouped[l.post_id].count += 1;
-        if (l.user_id === user.id) grouped[l.post_id].likedByMe = true;
-      });
-      setLikesByPost(grouped);
-
-      // Commentaires (silencieux si la table n'existe pas encore)
-      const { data: commentsData } = await supabase
-        .from('post_comments')
-        .select('id, post_id, author_id, content, created_at, profiles(nom, avatar_path, role)')
-        .in('post_id', ids)
-        .order('created_at', { ascending: true });
-      const byPost = {};
-      (commentsData || []).forEach((c) => { (byPost[c.post_id] ||= []).push(c); });
-      setCommentsByPost(byPost);
-    }
-    setLoading(false);
+    const affichables = rows
+      .map(({ post_likes: _l, post_comments: _c, ...p }) => (Array.isArray(p.media) ? { ...p, media: p.media.filter((m) => !isHeicPath(m.url)) } : p))
+      .filter((p) => p.content || p.media_url || p.media?.length);
+    setPosts((prev) => (suite ? [...prev, ...affichables.filter((p) => !prev.some((x) => x.id === p.id))] : affichables));
+    setLikesByPost((prev) => (suite ? { ...prev, ...likes } : likes));
+    setCommentsByPost((prev) => (suite ? { ...prev, ...comments } : comments));
+    setFinDuFil(rows.length < PAR_PAGE);
   };
+
+  const load = async (avant = null) => {
+    if (enCours.current) return;
+    enCours.current = true;
+    if (!avant) {
+      const connu = lire(user.id, 'fil');
+      if (connu) { recevoir(connu, false); setLoading(false); }
+    }
+    const { data, error } = await lireFil(supabase, avant);
+    enCours.current = false;
+    setLoading(false);
+    if (error) { showToast('Erreur de chargement du fil.'); return; }
+    recevoir(data || [], Boolean(avant));
+    if (!avant) garder(user.id, 'fil', data || []);
+  };
+
+  // La suite du fil se charge en approchant du bas de la page
+  const basRef = useRef(null);
+  useEffect(() => {
+    if (loading || finDuFil || posts.length === 0 || !basRef.current) return undefined;
+    const vue = new IntersectionObserver(([e]) => { if (e.isIntersecting) load(posts[posts.length - 1].created_at); }, { rootMargin: '900px' });
+    vue.observe(basRef.current);
+    return () => vue.disconnect();
+  }, [posts, loading, finDuFil]);
 
   const loadNetwork = async () => {
     const { data: fol } = await supabase.from('follows').select('following_id').eq('follower_id', user.id);
@@ -203,11 +234,8 @@ export default function FeedTab({ user, profile, showToast, onContact, onViewGal
     setComposerOpen(true);
     setPreparing(true);
     for (const original of files) {
-      let file = original;
-      // Photo d'iPhone : convertie en JPEG pour être lisible partout
-      if (await isHeicFile(original)) {
-        try { file = await toWebImage(original); } catch { showToast(heicError(original.name)); continue; }
-      }
+      let file;
+      try { file = await preparerPhoto(original); } catch { showToast(heicError(original.name)); continue; }
       if (!file.type.startsWith('image/') && !file.type.startsWith('video/')) {
         showToast(`${file.name} : type non supporté.`);
         continue;
@@ -635,10 +663,12 @@ export default function FeedTab({ user, profile, showToast, onContact, onViewGal
             );
           })
         )}
+        <div ref={basRef} aria-hidden="true" />
       </div>
 
       {/* Colonne de droite (ordinateur) */}
       <aside className="fd-side">
+        {'adresse_page' in (profile || {}) && <CoupDeMain user={user} role={profile.role} onVoir={() => onNavigate('club&vue=benevoles')} />}
         {isClub ? home.players.length > 0 && (
           <section>
             <h2 className="tv-h3">Derniers profils joueurs</h2>

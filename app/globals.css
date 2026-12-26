@@ -354,3 +354,18 @@ button:focus:not(:focus-visible), a:focus:not(:focus-visible), [role="tab"]:focu
 .tv-section-label {
   font-size: 13px; font-weight: 600; color: var(--text-2); margin-bottom: 12px;
 }
+
+/* Champ ville avec propositions */
+.tv-ville { position: relative; }
+.tv-ville ul { position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 50; list-style: none; padding: 6px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow-pop); }
+.tv-ville li { display: flex; justify-content: space-between; gap: 16px; padding: 10px 12px; border-radius: 8px; font-size: 15px; cursor: pointer; }
+.tv-ville li span { color: var(--muted); font-size: 14px; }
+.tv-ville li[aria-selected="true"] { background: rgba(255,255,255,0.07); }
+
+/* D'une page à l'autre : un fondu court, et le maillot qu'on vient de choisir fait le trajet.
+   Chrome, Edge et Safari récents ; les autres changent de page comme avant. */
+@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .24s; }
+::view-transition-group(maillot) { animation-duration: .62s; animation-timing-function: cubic-bezier(.35, 0, .1, 1); }
+::view-transition-image-pair(maillot) { animation: tv-coupe .62s cubic-bezier(.35, 0, .1, 1) both; }
+@keyframes tv-coupe { from { clip-path: inset(-10%); } to { clip-path: inset(-10% -10% var(--coupe, -10%)); } }

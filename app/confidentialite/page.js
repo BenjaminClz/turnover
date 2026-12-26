@@ -26,6 +26,11 @@ export default function Confidentialite() {
             <li>Données de connexion : date de dernière activité</li>
             <li>Si vous activez les notifications : l'adresse technique de votre appareil, effacée quand vous les coupez ou vous déconnectez</li>
             <li>La liste des membres que vous avez bloqués, visible de vous seul</li>
+            <li>Votre équipe : le club que vous avez rejoint, votre fonction et votre numéro de maillot</li>
+            <li>Les clubs où vous dites vouloir jouer. Un club n'en voit que le nombre, et vos noms seulement une fois qu'il est inscrit et vérifié par Turnover</li>
+            <li>Missions bénévoles : votre prénom et, sans compte, votre numéro de téléphone, que seul le club organisateur peut lire</li>
+            <li>Les profils que vous consultez : un joueur ou un membre du staff voit quels clubs ont ouvert son profil, un club voit seulement un nombre de visites</li>
+            <li>Essais proposés dans la messagerie : date, lieu et réponse</li>
             <li>Données de paiement (clubs abonnés) : traitées exclusivement par notre prestataire Stripe, jamais stockées sur nos serveurs</li>
           </ul>
         </Section>
@@ -36,6 +41,7 @@ export default function Confidentialite() {
             <li>Permettre la mise en relation entre joueurs et clubs</li>
             <li>Afficher les profils publics et faciliter la recherche</li>
             <li>Envoyer des notifications sur votre appareil ou par email (message reçu, offres correspondant à un profil), que vous pouvez désactiver à tout moment</li>
+            <li>Présenter l'équipe d'un club sur sa page et organiser ses missions bénévoles</li>
             <li>Gérer les abonnements payants des clubs</li>
             <li>Assurer la modération et la sécurité de la plateforme</li>
           </ul>
@@ -55,6 +61,11 @@ export default function Confidentialite() {
             non sensibles sont visibles sur cette page publique (poste, niveau, ville, statistiques déclaratives).
             Aucune coordonnée de contact n'y est affichée.
           </p>
+          <p style={{ marginTop: 12 }}>
+            Si vous rejoignez l'équipe d'un club, votre prénom, votre fonction et votre numéro de maillot apparaissent
+            sur la page publique du club. Vous pouvez les masquer ou quitter l'équipe à tout moment depuis votre profil.
+            Le mode discret coupe votre page publique et cache votre annonce à votre club et à ses membres.
+          </p>
         </Section>
 
         <Section title="5. Destinataires des données">
@@ -63,12 +74,21 @@ export default function Confidentialite() {
             par Stripe pour les paiements et Resend pour l'envoi d'emails. Les notifications, si vous les activez, passent
             chiffrées par le service de votre navigateur (Google, Apple, Mozilla ou Microsoft). Aucune donnée n'est vendue à des tiers.
           </p>
+          <p style={{ marginTop: 12 }}>
+            Quand vous cherchez une ville ou saisissez une adresse, le texte est envoyé aux services publics de géolocalisation
+            français (IGN) et suisse (swisstopo). La carte des résultats de recherche, dans l'espace connecté, vient de Google Maps.
+            La carte des clubs est dessinée par Turnover, à partir des associations déclarées dans l'Annuaire des entreprises (Insee).
+          </p>
         </Section>
 
         <Section title="6. Durée de conservation">
           <p>
             Les données sont conservées tant que le compte est actif. En cas de suppression de compte, les données
             sont effacées sous 30 jours, sous réserve des obligations légales de conservation (ex. facturation).
+          </p>
+          <p style={{ marginTop: 12 }}>
+            Le numéro de téléphone laissé pour une mission bénévole est effacé 30 jours après la mission. L'historique
+            des visites de profil est effacé au bout de 30 jours.
           </p>
         </Section>
 

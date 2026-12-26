@@ -4,9 +4,11 @@ import { useState, useEffect } from 'react';
 import { createClient } from '@/lib/supabase-client';
 import { Field, TextInput, Select, PrimaryButton } from '@/components/ui';
 import PasswordInput from '@/components/auth/PasswordInput';
+import { useSaisiePrecoce } from '@/lib/saisie';
 import { ROLES } from '@/lib/constants';
 import { geocodeAdresse } from '@/lib/geo';
 import { contactQuery } from '@/lib/candidature';
+import { lireNom, garderNom } from '@/lib/mon-nom';
 
 const STAFF = ROLES.filter((r) => r.value !== 'joueur' && r.value !== 'club');
 const GROUPS = [
@@ -27,19 +29,31 @@ function signupErrorFr(message = '') {
 }
 
 // cible : la personne à contacter quand on arrive par « Postuler » ou « Contacter »
-export default function SignupForm({ initialRole = 'joueur', cible = null }) {
+// invitation : { code, nom } quand on arrive par le lien d'une équipe
+// interet : { siren, nom, ville } après « Je veux y jouer » ; fiche : { siren, nom, ville, attendu } du club à inscrire
+// mini : le maillot à côté du titre, sur téléphone
+export default function SignupForm({ initialRole = 'joueur', cible = null, invitation = null, interet = null, fiche = null, mini = null }) {
   const supabase = createClient();
-  const suite = cible && `/app${contactQuery({ role: initialRole, contact: cible.contact, annonce: cible.annonce })}`;
-  const [form, setForm] = useState({ nom: '', prenom: '', email: '', password: '', role: initialRole, telephone: '', adresse: '' });
+  const suite = cible ? `/app${contactQuery({ role: initialRole, contact: cible.contact, annonce: cible.annonce })}` : invitation ? `/rejoindre/${invitation.code}` : interet ? '/app' : null;
+  const [form, setForm] = useState({ nom: fiche?.nom || '', prenom: '', email: '', password: '', role: initialRole, telephone: '', adresse: '' });
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
+  const formRef = useSaisiePrecoce((v) => setForm((f) => ({ ...f, ...v })));
 
   // Déjà connecté : inutile de s'inscrire, on ouvre directement la conversation
   useEffect(() => {
     if (!suite) return;
     supabase.auth.getSession().then(({ data }) => { if (data?.session) window.location.replace(suite); });
   }, []);
+
+  useEffect(() => { const connu = lireNom(); if (connu) setForm((f) => (f.prenom || f.role === 'club' ? f : { ...f, prenom: connu })); }, []);
+  // Le nom tapé s'écrit sur le maillot à côté (components/auth/CoteMaillot)
+  useEffect(() => {
+    const nom = form.role === 'club' ? form.nom : form.prenom;
+    window.dispatchEvent(new CustomEvent('tv-maillot', { detail: { nom, role: form.role } }));
+    if (form.role !== 'club' && form.prenom.trim()) garderNom(form.prenom);
+  }, [form.nom, form.prenom, form.role]);
 
   const isClub = form.role === 'club';
   const group = isClub ? 'club' : form.role === 'joueur' ? 'joueur' : 'staff';
@@ -92,6 +106,9 @@ export default function SignupForm({ initialRole = 'joueur', cible = null }) {
           longitude: isClub ? geo.longitude : null,
           // Gardé dans le compte : le mail de confirmation est souvent ouvert sur un autre appareil
           ...(cible && { candidature: { contact: cible.contact, annonce: cible.annonce, at: Date.now() } }),
+          ...(invitation && !isClub && { rejoindre: invitation.code }),
+          ...(interet && !isClub && { interet }),
+          ...(fiche && isClub && { fiche: fiche.siren }),
         },
       },
     });
@@ -109,6 +126,7 @@ export default function SignupForm({ initialRole = 'joueur', cible = null }) {
           Un lien de confirmation a été envoyé à <strong style={{ color: 'var(--text)' }}>{form.email}</strong>.
           Clique dessus pour activer ton compte.
           {cible && ` Tu pourras ensuite écrire à ${cible.nom}.`}
+          {invitation && !isClub && ` Ton maillot t’attend dans le vestiaire de ${invitation.nom}.`}
         </p>
         <a href="/connexion" className="ts-link">Aller à la connexion</a>
       </div>
@@ -116,15 +134,27 @@ export default function SignupForm({ initialRole = 'joueur', cible = null }) {
   }
 
   return (
-    <form onSubmit={handleSignup}>
+    <form ref={formRef} onSubmit={handleSignup}>
       {cible && (
         <p className="ts-cible">
           <strong>{cible.titre ? `Tu postules chez ${cible.nom}` : `Tu veux écrire à ${cible.nom}`}</strong>
           {cible.titre && <span>{cible.titre}</span>}
         </p>
       )}
-      <h1>{TITLES[group]}</h1>
-      <p className="ts-auth-sub">Déjà inscrit ? <a href={suite ? `/connexion?suite=${encodeURIComponent(suite)}` : '/connexion'}>Se connecter</a></p>
+      {!cible && (invitation || interet || fiche) && (
+        <p className="ts-cible">
+          {invitation && <><strong>{invitation.nom} t’attend dans son vestiaire</strong><span>Tu rejoins l’équipe dès que ton compte est activé.</span></>}
+          {interet && <><strong>Tu veux jouer à {interet.nom}</strong><span>On le dira au club dès qu’il arrive sur Turnover.</span></>}
+          {fiche && <><strong>{fiche.nom}{fiche.ville ? `, ${fiche.ville}` : ''}</strong><span>{fiche.attendu > 1 ? `${fiche.attendu} personnes veulent déjà y jouer. Inscris le club pour leur répondre.` : fiche.attendu ? 'Quelqu’un veut déjà y jouer. Inscris le club pour lui répondre.' : 'Inscris le club pour ouvrir son vestiaire.'}</span></>}
+        </p>
+      )}
+      <div className="ts-auth-tete">
+        <div>
+          <h1>{TITLES[group]}</h1>
+          <p className="ts-auth-sub">Déjà inscrit{'\u00a0'}? <a href={suite ? `/connexion?suite=${encodeURIComponent(suite)}` : '/connexion'}>Se connecter</a></p>
+        </div>
+        {mini}
+      </div>
 
       <div className="ts-seg" role="group" aria-label="Type de compte">
         {GROUPS.map((g) => (
@@ -140,30 +170,30 @@ export default function SignupForm({ initialRole = 'joueur', cible = null }) {
       {isClub ? (
         <>
           <Field label="Nom du club">
-            <TextInput required autoComplete="organization" value={form.nom} onChange={set('nom')} placeholder="RC Annemasse" />
+            <TextInput name="nom" required autoComplete="organization" value={form.nom} onChange={set('nom')} placeholder="RC Annemasse" />
           </Field>
           <Field label="Adresse des locaux" hint="Visible des joueurs, pour situer le club.">
-            <TextInput required autoComplete="street-address" value={form.adresse} onChange={set('adresse')} placeholder="12 rue du Stade, Annemasse" />
+            <TextInput name="adresse" required autoComplete="street-address" value={form.adresse} onChange={set('adresse')} placeholder="12 rue du Stade, Annemasse" />
           </Field>
         </>
       ) : (
         <div className="ts-duo">
           <Field label="Prénom">
-            <TextInput required autoComplete="given-name" value={form.prenom} onChange={set('prenom')} />
+            <TextInput name="prenom" required autoComplete="given-name" value={form.prenom} onChange={set('prenom')} />
           </Field>
           <Field label="Nom">
-            <TextInput required autoComplete="family-name" value={form.nom} onChange={set('nom')} />
+            <TextInput name="nom" required autoComplete="family-name" value={form.nom} onChange={set('nom')} />
           </Field>
         </div>
       )}
       <Field label="E-mail">
-        <TextInput type="email" required autoComplete="email" value={form.email} onChange={set('email')} placeholder="toi@exemple.com" />
+        <TextInput type="email" name="email" required autoComplete="email" value={form.email} onChange={set('email')} placeholder="toi@exemple.com" />
       </Field>
       <Field label="Téléphone">
-        <TextInput type="tel" required autoComplete="tel" value={form.telephone} onChange={set('telephone')} placeholder="06 12 34 56 78" />
+        <TextInput type="tel" name="telephone" required autoComplete="tel" value={form.telephone} onChange={set('telephone')} placeholder="06 12 34 56 78" />
       </Field>
       <Field label="Mot de passe" hint="6 caractères minimum.">
-        <PasswordInput required minLength={6} autoComplete="new-password" value={form.password} onChange={set('password')} />
+        <PasswordInput name="password" required minLength={6} autoComplete="new-password" value={form.password} onChange={set('password')} />
       </Field>
       {error && <div className="ts-err" role="alert">{error}</div>}
       <PrimaryButton type="submit" size="lg" disabled={loading}>{loading ? 'Création du compte…' : 'Créer mon compte'}</PrimaryButton>

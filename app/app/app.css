@@ -113,7 +113,7 @@ input:focus-visible + .ta-avatar-edit { outline: 2px solid var(--lime); outline-
 .ta-row-t b { display: block; font-size: 16px; font-weight: 600; letter-spacing: -0.01em; transition: color .12s var(--ease); }
 .ta-row-t span { display: block; font-size: 14px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
 .ta-row .ta-num { font-size: 14px; }
-button.ta-row:hover .ta-row-t b { color: var(--lime); }
+button.ta-row:hover .ta-row-t b, a.ta-row:hover .ta-row-t b { color: var(--lime); }
 .ta-more { margin-top: 14px; padding: 0; background: none; border: 0; color: var(--text); font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line-strong); cursor: pointer; }
 .ta-more:hover { text-decoration-color: var(--lime); }
 
@@ -199,3 +199,127 @@ button.ta-row:hover .ta-row-t b { color: var(--lime); }
 .ta-setting strong { display: block; font-size: 14px; font-weight: 600; }
 .ta-setting span { display: block; margin-top: 3px; font-size: 13px; line-height: 1.45; color: var(--muted); }
 .ta-setting a { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+
+/* Parties de « Mon espace » */
+.ta-vues { display: flex; gap: 28px; margin: 0 0 40px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
+.ta-vues::-webkit-scrollbar { display: none; }
+.ta-vues button { flex-shrink: 0; padding: 14px 0; border: 0; background: none; color: var(--muted); font-size: 16px; font-weight: 600; cursor: pointer; }
+.ta-vues button:hover { color: var(--text); }
+.ta-vues button[aria-current] { color: var(--text); box-shadow: inset 0 -2px 0 var(--lime); }
+.ta-vue { max-width: 940px; }
+.ta-vue-tete { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 24px 48px; margin-bottom: 32px; }
+.ta-vue-tete > div { flex: 1 1 380px; }
+
+/* Maillot du club */
+.ta-couleurs { display: grid; gap: 28px 56px; align-items: center; margin-bottom: 48px; }
+.ta-couleurs .tl-niche { border-radius: 16px; --w: 320px; }
+.ta-couleurs p { margin: 8px 0 24px; font-size: 16px; color: var(--text-2); }
+@media (min-width: 900px) { .ta-couleurs { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.ta-couleurs fieldset { border: 0; margin: 0 0 22px; }
+.ta-couleurs legend { margin-bottom: 10px; font-size: 14px; font-weight: 600; }
+.ta-teintes { display: flex; flex-wrap: wrap; gap: 10px; }
+.ta-teintes legend { width: 100%; float: left; }
+.ta-teintes button, .ta-teintes label { position: relative; width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgba(255,255,255,.22); cursor: pointer; }
+.ta-teintes button[aria-pressed="true"], .ta-teintes label[data-on] { outline: 2px solid var(--lime); outline-offset: 3px; }
+.ta-teintes label { display: grid; place-items: center; font-size: 20px; color: var(--text-2); }
+.ta-teintes label[data-on] span { opacity: 0; }
+.ta-teintes input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.ta-motifs { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 10px; }
+.ta-motifs legend { grid-column: 1 / -1; }
+.ta-motifs button { padding: 10px 8px 8px; border: 1px solid var(--line); border-radius: 12px; background: none; color: var(--text-2); font-size: 13px; font-weight: 500; cursor: pointer; }
+.ta-motifs button:hover { border-color: var(--line-strong); }
+.ta-motifs button[aria-pressed="true"] { border-color: var(--lime); color: var(--text); }
+
+/* Missions bénévoles */
+.ta-mission-form { max-width: 720px; margin-bottom: 40px; }
+.ta-mission-form .ta-chips { margin: -4px 0 18px; }
+.ta-mission-quand { display: grid; grid-template-columns: 1.5fr 1fr 1fr .9fr; gap: 0 14px; }
+@media (max-width: 640px) { .ta-mission-quand { grid-template-columns: 1fr 1fr; } }
+.ta-missions { list-style: none; border-top: 1px solid var(--line); }
+.ta-missions > li { padding: 24px 0; border-bottom: 1px solid var(--line); }
+.ta-missions > li[data-nouvelle] { box-shadow: inset 3px 0 0 var(--lime); padding-left: 20px; }
+.ta-mission-tete { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; }
+.ta-mission-tete h3 { font-family: 'Archivo', sans-serif; font-stretch: 112%; font-weight: 620; font-size: 22px; letter-spacing: -.026em; }
+.ta-mission-tete p { margin-top: 5px; font-size: 15px; line-height: 1.5; color: var(--muted); }
+.ta-mission-n { flex-shrink: 0; white-space: nowrap; }
+.ta-mission-tete .ta-mission-n { margin: 0; font-size: 16px; }
+.ta-mission-n b { font-family: 'Archivo', sans-serif; font-stretch: 112%; font-weight: 740; font-size: 30px; letter-spacing: -.03em; color: var(--text); }
+.ta-mission-n[data-complet] b { color: var(--lime); }
+.ta-inscrits { list-style: none; margin: 16px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 0 32px; }
+.ta-inscrits li { display: flex; align-items: baseline; gap: 12px; padding: 7px 0; font-size: 15px; }
+.ta-inscrits b { font-weight: 600; }
+.ta-inscrits a { color: var(--text-2); text-decoration: underline; text-underline-offset: 3px; font-variant-numeric: tabular-nums; }
+.ta-inscrits .ta-textlink { margin-left: auto; padding: 0; }
+.ta-missions .ta-ad-actions { margin-top: 18px; flex-wrap: wrap; }
+.ta-missions-passees { margin-top: 14px; }
+.ta-missions-passees > li { padding: 16px 0; }
+.ta-missions-passees .ta-mission-tete { align-items: center; }
+.ta-missions-passees h3 { font-size: 17px; }
+
+/* Équipe */
+.ta-invitation { display: flex; flex-wrap: wrap; align-items: center; gap: 28px 40px; margin-top: 36px; padding: 28px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.ta-invitation > div { flex: 1 1 320px; }
+.ta-invitation p { margin: 8px 0 0; max-width: 52ch; font-size: 16px; line-height: 1.6; color: var(--text-2); }
+.ta-invitation .ta-lien { margin: 14px 0 18px; font-size: 16px; font-weight: 600; color: var(--text); overflow-wrap: anywhere; }
+.ta-qr { flex-shrink: 0; width: 176px; height: 176px; }
+.ta-nom { padding: 0; border: 0; background: none; color: var(--text); font-size: 16px; font-weight: 600; text-align: left; cursor: pointer; }
+.ta-nom:hover { color: var(--lime); }
+.ta-people li > div small { display: block; }
+.ta-membres label { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); }
+.ta-membres input { width: 68px; height: 40px; }
+.ta-membres label + label input { width: 150px; }
+@media (max-width: 720px) {
+  .ta-people li { flex-wrap: wrap; }
+  .ta-people li > div { flex: 1 1 calc(100% - 60px); }
+  .ta-membres label { margin-left: 0; } .ta-membres label + label { flex: 1; } .ta-membres label + label input { width: 100%; }
+}
+
+@media (max-width: 720px) { .ta-monclub .ta-people li { flex-wrap: nowrap; } .ta-monclub .ta-people li > div { flex: 1; } }
+
+/* Fiche du club sur la carte */
+.ta-fiche { max-width: 760px; margin-bottom: 36px; border-left: 3px solid var(--lime); }
+.ta-fiche p { margin-top: 8px; font-size: 15px; line-height: 1.6; color: var(--text-2); }
+.ta-fiche a { text-decoration: underline; text-underline-offset: 3px; }
+.ta-fiche ul { list-style: none; margin-top: 14px; }
+.ta-fiche li { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-top: 1px solid var(--line); }
+.ta-fiche li > div { flex: 1; min-width: 0; } .ta-fiche b { display: block; font-weight: 600; } .ta-fiche small { font-size: 14px; color: var(--muted); }
+.ta-fiche li img, .ta-fiche li > span { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; display: grid; place-items: center; background: var(--surface-2); font-weight: 600; }
+
+/* Messages : extrait du dernier message, essai à l'entraînement */
+.ta-conv { display: flex; align-items: center; gap: 12px; width: 100%; padding: 16px; border: 0; border-bottom: 1px solid var(--line); background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.ta-conv[aria-current] { background: rgba(212, 255, 63, .08); }
+.ta-conv:focus-visible { outline-offset: -3px; }
+.ta-conv-texte { flex: 1; min-width: 0; display: block; }
+.ta-conv-nom { display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 600; }
+.ta-conv-extrait { display: block; margin-top: 3px; font-size: 14px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ta-conv-extrait[data-nouveau] { color: var(--text); font-weight: 600; }
+.ta-conv-extrait[data-nouveau]::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 7px; border-radius: 50%; background: var(--lime); vertical-align: 1px; }
+.ta-essai { min-width: min(300px, 66vw); padding: 16px 18px; border-radius: 12px; background: var(--chalk); color: var(--chalk-ink); font-size: 15px; line-height: 1.45; }
+.ta-essai-titre { font-size: 14px; color: var(--chalk-muted); }
+.ta-essai-quand { font-family: 'Archivo', sans-serif; font-stretch: 110%; font-weight: 700; font-size: 20px; letter-spacing: -.025em; line-height: 1.2; margin: 3px 0; }
+.ta-essai > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 14px; }
+.ta-essai > div span { font-size: 14px; color: var(--chalk-muted); }
+.ta-essai .ta-essai-etat { padding: 4px 10px; background: var(--chalk-line); color: var(--chalk-ink); font-weight: 600; }
+.ta-essai[data-statut="accepte"] .ta-essai-etat { background: var(--lime); }
+.ta-essai .tv-b { padding: 0 16px; }
+.ta-essai .tv-b-primary { background: var(--chalk-ink); color: var(--chalk); }
+.ta-essai .tv-b-secondary { border-color: var(--chalk-line); color: var(--chalk-ink); }
+.ta-essai .ta-textlink { padding: 4px 0; color: var(--chalk-ink); }
+.ta-essai[data-statut="refuse"] .ta-essai-quand, .ta-essai[data-statut="annule"] .ta-essai-quand { text-decoration: line-through; }
+.ta-essai-form { display: grid; grid-template-columns: 1.1fr .8fr 1.7fr; gap: 0 12px; padding: 16px 16px 4px; border-top: 1px solid var(--line); }
+.ta-essai-form > div { grid-column: 1 / -1; display: flex; gap: 10px; margin-bottom: 12px; }
+.ta-essai-ouvrir { flex-shrink: 0; }
+@media (max-width: 760px) { .ta-essai-ouvrir { width: 44px; padding: 0 !important; justify-content: center; } .ta-essai-ouvrir span { display: none; } .ta-essai-form { grid-template-columns: 1fr 1fr; } .ta-essai-form > label:nth-child(3) { grid-column: 1 / -1; } }
+
+/* Mon profil : visites, équipe, clubs voulus */
+.ta-monclub { display: grid; gap: 40px 64px; margin-bottom: 44px; }
+@media (min-width: 900px) { .ta-monclub { grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); } }
+.ta-monclub p { margin-top: 8px; font-size: 15px; line-height: 1.6; color: var(--text-2); }
+.ta-monclub .ta-setting { margin-top: 20px; margin-bottom: 0; }
+.ta-monequipe { display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 18px; align-items: center; padding: 16px 0; border-bottom: 1px solid var(--line); }
+.ta-monequipe small { display: block; margin-top: 2px; font-size: 14px; color: var(--muted); }
+.ta-monequipe > div > div { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; margin-top: 10px; }
+.ta-monequipe label { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--text-2); }
+.ta-equipe-etat { display: inline-flex; align-items: center; height: 40px; padding: 0 14px; font-size: 14px; font-weight: 600; color: var(--lime); }
+.ta-sonclub { padding: 0; border: 0; background: none; color: var(--text); font-size: 15px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line-strong); cursor: pointer; }
+.ta-sonclub:hover { text-decoration-color: var(--lime); }

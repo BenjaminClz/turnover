@@ -35,7 +35,7 @@ export default function SiteFooter() {
         <div className="ts-footer-top">
           <div>
             <Logo />
-            <p>Le marché des transferts du rugby amateur, pour les joueurs, les clubs et le staff.</p>
+            <p>Le marché des transferts du rugby amateur, pour les joueurs, les clubs, le staff et les bénévoles.</p>
           </div>
           <div>
             <h2>Turnover</h2>
@@ -43,6 +43,7 @@ export default function SiteFooter() {
               <li><a href="/#joueurs">Joueurs</a></li>
               <li><a href="/#clubs">Clubs</a></li>
               <li><a href="/#staff">Staff</a></li>
+              <li><a href="/clubs">Carte des clubs</a></li>
               <li><a href="/#questions">Questions fréquentes</a></li>
             </ul>
           </div>

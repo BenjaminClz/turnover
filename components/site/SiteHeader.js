@@ -25,6 +25,7 @@ export default function SiteHeader() {
           <a href="/#joueurs">Joueurs</a>
           <a href="/#clubs">Clubs</a>
           <a href="/#staff">Staff</a>
+          <a href="/clubs">Carte des clubs</a>
           <a href="/#questions">Questions</a>
         </nav>
         <div className="ts-header-actions">

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import { chargerGoogle } from '@/components/GoogleMaps';
 
 // Style sombre pour rester cohérent avec le reste du site.
 const DARK_MAP_STYLE = [
@@ -21,7 +22,6 @@ export default function SearchMap({ markers, onMarkerClick }) {
 
   useEffect(() => {
     let cancelled = false;
-    let pollId = null;
 
     const init = () => {
       if (cancelled || !window.google?.maps || !mapRef.current) return;
@@ -70,15 +70,13 @@ export default function SearchMap({ markers, onMarkerClick }) {
       }
     };
 
-    if (window.google?.maps) {
-      init();
-    } else {
-      pollId = setInterval(() => {
-        if (window.google?.maps) { clearInterval(pollId); init(); }
-      }, 300);
-    }
+    // La carte ne se charge que si elle est sur le point d'apparaître à l'écran
+    const vue = new IntersectionObserver(([entree]) => {
+      if (entree.isIntersecting) { vue.disconnect(); chargerGoogle().then(init); }
+    }, { rootMargin: '300px' });
+    vue.observe(mapRef.current);
 
-    return () => { cancelled = true; if (pollId) clearInterval(pollId); };
+    return () => { cancelled = true; vue.disconnect(); };
   }, [markers, onMarkerClick]);
 
   return <div ref={mapRef} style={{ width: '100%', height: 440, borderRadius: 12, border: '1px solid var(--line)' }} />;

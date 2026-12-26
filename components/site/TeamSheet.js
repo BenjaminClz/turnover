@@ -51,7 +51,7 @@ export default function TeamSheet({ children, wide, tall, wideGround, tallGround
             <span>Choisis un numéro sur le terrain</span>
           </div>
           <div className="ts-lower-a">
-            <a href="/inscription?role=joueur">Je joue à ce poste</a>
+            <a href={`/inscription?role=joueur&numero=${selected}`}>Je joue à ce poste</a>
             <a href="/inscription?role=club">Mon club le recherche</a>
           </div>
         </div>

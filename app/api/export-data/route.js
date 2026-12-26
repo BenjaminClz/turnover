@@ -13,7 +13,7 @@ export async function GET(request) {
     const userId = authData.user.id;
     const userEmail = authData.user.email;
 
-    const [profile, playerListings, clubNeeds, staffListings, playerSearches, messages, conversations, recommendationsReceived, recommendationsWritten, favorites, privateData, devices, blocked] = await Promise.all([
+    const [profile, playerListings, clubNeeds, staffListings, playerSearches, messages, conversations, recommendationsReceived, recommendationsWritten, favorites, privateData, devices, blocked, posts, equipe, interets, missions, inscriptions, essais, visites] = await Promise.all([
       supabaseAdmin.from('profiles').select('*').eq('id', userId).maybeSingle(),
       supabaseAdmin.from('player_listings').select('*').eq('owner_id', userId),
       supabaseAdmin.from('club_needs').select('*').eq('owner_id', userId),
@@ -27,6 +27,13 @@ export async function GET(request) {
       supabaseAdmin.from('profils_prives').select('*').eq('id', userId).maybeSingle(),
       supabaseAdmin.from('appareils').select('created_at').eq('user_id', userId),
       supabaseAdmin.from('blocages').select('bloque, created_at').eq('bloqueur', userId),
+      supabaseAdmin.from('posts').select('*').eq('author_id', userId),
+      supabaseAdmin.from('equipe').select('*').or(`club.eq.${userId},membre.eq.${userId}`),
+      supabaseAdmin.from('interets').select('siren, nom, ville, cree_le').eq('membre', userId),
+      supabaseAdmin.from('missions').select('*').eq('club', userId),
+      supabaseAdmin.from('missions_inscrits').select('mission, prenom, telephone, cree_le').eq('membre', userId),
+      supabaseAdmin.from('essais').select('quand, lieu, statut, cree_le').eq('auteur', userId),
+      supabaseAdmin.from('vues').select('cible, jour').eq('visiteur', userId),
     ]);
 
     const exportData = {
@@ -45,6 +52,13 @@ export async function GET(request) {
       favoris: favorites.data,
       appareils_avec_notifications: devices.data,
       membres_bloques: blocked.data,
+      publications: posts.data,
+      equipe: equipe.data,
+      clubs_souhaites: interets.data,
+      missions_creees: missions.data,
+      missions_benevoles: inscriptions.data,
+      essais_proposes: essais.data,
+      profils_consultes: visites.data,
     };
 
     return new Response(JSON.stringify(exportData, null, 2), {

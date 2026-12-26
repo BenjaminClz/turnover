@@ -43,7 +43,7 @@ export default function AfficheTab({ annonceId, user, profile, showToast, onBack
   // La version change avec l'annonce ou le logo : l'image n'est jamais une ancienne copie
   const version = [need.poste, need.specialite, need.niveau, need.ville, need.urgence, profile?.nom, profile?.avatar_path].join('|');
   const src = `/c/${user.id}/affiche/${need.id}?format=${format}&v=${encodeURIComponent(version)}`;
-  const link = `${SITE_URL}/c/${user.id}`;
+  const link = `${SITE_URL}/c/${profile?.adresse_page || user.id}`;
   const caption = `${profile?.nom} cherche ${needPhrase(need)}${need.ville ? ` à ${need.ville}` : ''}${need.niveau ? ` (${need.niveau})` : ''}. Pour postuler : ${link}`;
   const fileName = `Affiche ${profile?.nom || 'club'} ${format}.png`.replace(/[^\p{L}\p{N} ._-]/gu, '');
 

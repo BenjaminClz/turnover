@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import dynamic from 'next/dynamic';
 import { createClient } from '@/lib/supabase-client';
 import { SPORTS, URGENCES, SPECIALITES_SANTE, TYPES_MISSION_BENEVOLE, NIVEAUX_ARBITRAGE, ROLE_LABELS } from '@/lib/constants';
 import { Field, TextInput, TextArea, Select, Badge, EmptyState, PrimaryButton } from '@/components/ui';
@@ -37,9 +38,11 @@ const ROLE_CONFIG = {
   },
 };
 
+const MonClub = dynamic(() => import('@/components/app/MonClub'), { ssr: false });
+
 const emptyForm = { specialite: '', diplome: '', sport: 'Rugby', niveau: '', type_mission: '', type_mission_autre: '', ville: '', distance: '25', dispo: 'Dès que possible', bio: '' };
 
-export default function StaffTab({ role, user, profile, showToast, onContact }) {
+export default function StaffTab({ role, user, profile, showToast, onContact, onOpenProfile, onNavigate }) {
   const supabase = createClient();
   const config = ROLE_CONFIG[role];
   const [listings, setListings] = useState([]);
@@ -180,6 +183,7 @@ export default function StaffTab({ role, user, profile, showToast, onContact }) 
         meta={<><span>{ROLE_LABELS[role]}</span>{myListing?.ville && <span>{myListing.ville}</span>}</>}
       />
       <div style={{ height: 36 }} />
+      {profile && 'adresse_page' in profile && !loading && !editing && <MonClub user={user} profile={profile} showToast={showToast} onOpenProfile={onOpenProfile} onNavigate={onNavigate} />}
 
       {!myListing && !editing && (
         <div className="tv-panel" style={{ marginBottom: 36 }}>

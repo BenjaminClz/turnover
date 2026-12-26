@@ -1,8 +1,9 @@
-import { nationalites } from '@/lib/nationalites';
+import { nomNationalite } from '@/lib/nationalites';
 import { contactQuery } from '@/lib/candidature';
-import { PUBLIC_CSS, Icon, Section, PublicHeader, PhotoGrid, CtaBar, publicUrl, initials, supaGet, fetchGallery } from '@/lib/publicPage';
-
-const nomNationalite = (code) => nationalites.find((n) => n.code === code)?.nom || code;
+import { PUBLIC_CSS, Icon, Section, PhotoGrid, CtaBar, avatarPublic, initials, supaGet, fetchGallery } from '@/lib/publicPage';
+import SiteHeader from '@/components/site/SiteHeader';
+import Niche from '@/components/vestiaire/Niche';
+import { dosDe } from '@/lib/maillot';
 
 async function fetchPlayer(id) {
   const rows = await supaGet(`public_player_profiles?id=eq.${encodeURIComponent(id)}&select=*`);
@@ -41,7 +42,7 @@ export default async function PublicPlayerPage({ params }) {
   }
 
   const gallery = await fetchGallery(player.owner_id);
-  const avatar = publicUrl('avatars', player.avatar_path);
+  const avatar = avatarPublic(player.avatar_path, 256);
   const prenom = player.nom?.split(' ')[0] || 'ce joueur';
   const stats = STATS.filter(([k]) => player[k] != null).map(([k, l]) => [l, Math.max(0, Math.min(100, Number(player[k]) || 0))]);
   const overall = stats.length ? Math.round(stats.reduce((s, [, v]) => s + v, 0) / stats.length) : null;
@@ -58,7 +59,8 @@ export default async function PublicPlayerPage({ params }) {
     <>
       <style dangerouslySetInnerHTML={{ __html: PUBLIC_CSS }} />
 
-      <PublicHeader role="joueur" />
+      <SiteHeader />
+      <Niche className="pj-niche" nom={prenom} numero={dosDe({ besoin_type: 'joueur', poste: player.poste })} />
 
       <main className="pj-wrap">
         {/* En-tête */}
@@ -132,7 +134,7 @@ export default async function PublicPlayerPage({ params }) {
         )}
       </main>
 
-      <CtaBar title={`Intéressé par ${prenom} ?`} subtitle="Crée ton compte club en 2 minutes pour le contacter." label={`Contacter ${prenom}`} href={`/inscription${contactQuery({ role: 'club', contact: player.owner_id })}`} />
+      <CtaBar title={`Intéressé par ${prenom}\u00a0?`} subtitle="Crée ton compte club en 2 minutes pour le contacter." label={`Contacter ${prenom}`} href={`/inscription${contactQuery({ role: 'club', contact: player.owner_id })}`} />
     </>
   );
 }

@@ -2,3 +2,5 @@ node_modules/
 .next/
 .env.local
 .DS_Store
+# Annuaire des clubs, refait à chaque mise en ligne (scripts/annuaire.mjs)
+public/data/clubs.json

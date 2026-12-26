@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
+import dynamic from 'next/dynamic';
 import { createClient } from '@/lib/supabase-client';
 import ExperienceEditor from './ExperienceEditor';
 import { SPORTS, NIVEAUX, POSTES, URGENCES, NUMEROS } from '@/lib/constants';
@@ -9,7 +10,6 @@ import { geocodeVille } from '@/lib/geo';
 import AvatarUpload, { avatarUrl } from '@/components/AvatarUpload';
 import { sharePublicLink, ShareIcon } from '@/lib/share';
 import { profileCompletion, COMPLETION_THRESHOLD } from '@/lib/profile-completion';
-import NationaliteSelect from '@/components/NationaliteSelect';
 import StatsSlider from '@/components/StatsSlider';
 import StatsRadar from '@/components/StatsRadar';
 import PlayerCard from '@/components/PlayerCard';
@@ -17,11 +17,14 @@ import PiedFortSelect from '@/components/PiedFortSelect';
 import VilleAutocomplete from '@/components/VilleAutocomplete';
 import { SkeletonList } from '@/components/Skeleton';
 import GalleryTab from '@/components/GalleryTab';
-import { nationalites } from '@/lib/nationalites';
+import { nomNationalite } from '@/lib/nationalites';
 import { Icon } from '@/components/icons';
 import { ProfileHeader } from '@/components/app/blocks';
 
-const nomNationalite = (code) => nationalites.find((n) => n.code === code)?.nom || code;
+// Liste des nationalités et équipe : chargées à part, l'écran s'affiche sans les attendre
+const NationaliteSelect = dynamic(() => import('@/components/NationaliteSelect'), { ssr: false, loading: () => <div className="tv-input" /> });
+const MonClub = dynamic(() => import('@/components/app/MonClub'), { ssr: false });
+
 
 const emptyBasicForm = { sport: 'Rugby', poste: '', niveau: 'Régionale 2', ville: '', distance: '15', dispo: 'Dès que possible' };
 const emptyDetailsForm = {
@@ -43,7 +46,7 @@ const calculAge = (dateNaissance) => {
   return age;
 };
 
-export default function PlayersTab({ user, profile, showToast, onListingChange }) {
+export default function PlayersTab({ user, profile, showToast, onListingChange, onOpenProfile, onNavigate }) {
   const supabase = createClient();
   const [myListing, setMyListing] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -196,8 +199,8 @@ export default function PlayersTab({ user, profile, showToast, onListingChange }
     if (error) { showToast('Erreur lors de la publication.'); return; }
     showToast('Profil publié. Les clubs peuvent maintenant te trouver.');
 
-    // Publication automatique dans le fil d'actualité.
-    await supabase.from('posts').insert({
+    // Publication automatique dans le fil d'actualité, sauf si le joueur cherche discrètement
+    if (!myListing.discret) await supabase.from('posts').insert({
       author_id: user.id,
       content: `${profile.nom} est maintenant disponible : ${myListing.poste} · ${myListing.niveau} · ${myListing.ville}`,
     });
@@ -277,7 +280,7 @@ export default function PlayersTab({ user, profile, showToast, onListingChange }
         number={NUMEROS[myListing?.poste]}
         avatar={<AvatarUpload overlay size={124} userId={user.id} currentPath={profile.avatar_path} showToast={showToast} onUploaded={() => window.location.reload()} />}
         meta={<span>{myListing ? [myListing.poste, myListing.niveau, myListing.ville].filter(Boolean).join(', ') : 'Joueur'}</span>}
-        actions={isPublished && (
+        actions={isPublished && !myListing.discret && (
           <>
             <a href={`/j/${myListing.id}`} target="_blank" rel="noopener noreferrer" className="tv-b tv-b-secondary">Voir ma page publique<Icon name="external" size={14} /></a>
             <button type="button" className="tv-b tv-b-primary" onClick={() => sharePublicLink(`/j/${myListing.id}`, `${profile?.nom || 'Mon profil'} sur Turnover`, showToast)}>
@@ -291,6 +294,10 @@ export default function PlayersTab({ user, profile, showToast, onListingChange }
         <Stat label="Abonnés" value={followersCount} />
         <Stat label="Abonnements" value={followingCount} />
       </StatStrip>
+
+      {'adresse_page' in profile && !loading && !editing && !editingDetails && myListing && (
+        <MonClub user={user} profile={profile} listing={myListing} onListing={(l) => { setMyListing(l); onListingChange?.(l); }} showToast={showToast} onOpenProfile={onOpenProfile} onNavigate={onNavigate} />
+      )}
 
       {!myListing && (
         <div className="tv-panel" style={{ marginBottom: 36 }}>

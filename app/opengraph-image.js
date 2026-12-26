@@ -1,12 +1,7 @@
-import { ImageResponse } from 'next/og';
-import { OG_SIZE, SiteOgCard, loadOgFonts } from '@/lib/og';
+import { imagePartage, TAILLE } from '@/lib/partage';
 
-export const runtime = 'edge';
-export const alt = 'Turnover — Le marché des transferts du sport amateur';
-export const size = OG_SIZE;
+export const alt = 'Turnover, le marché des transferts du rugby amateur';
+export const size = TAILLE;
 export const contentType = 'image/png';
 
-export default async function Image() {
-  const { fonts, hasDisplay } = await loadOgFonts('Le marché des transferts du sport amateur. Joueurs, clubs et staff se trouvent, se suivent et se contactent. Rejoindre Turnover turnover-sport.fr');
-  return new ImageResponse(<SiteOgCard hasDisplay={hasDisplay} />, { ...OG_SIZE, fonts: fonts.length ? fonts : undefined });
-}
+export default () => imagePartage({ titre: 'Ton prochain maillot est ici', sous: 'Le marché des transferts du rugby amateur', note: 'Joueurs, clubs, staff et bénévoles', numero: 10 });

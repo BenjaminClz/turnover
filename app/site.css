@@ -26,12 +26,13 @@
 .ts-logo img { width: 28px; height: 28px; border-radius: 6px; object-fit: contain; }
 .ts-logo span { font-family: 'Anton', sans-serif; font-size: 24px; letter-spacing: 0.02em; line-height: 1; }
 .ts-nav { display: flex; gap: 28px; font-size: 15px; font-weight: 500; color: var(--text-2); }
-.ts-nav a { padding: 8px 0; transition: color .12s var(--ease); }
+.ts-nav a { padding: 8px 0; white-space: nowrap; transition: color .12s var(--ease); }
+@media (max-width: 1100px) { .ts-header-in { gap: 24px; } .ts-nav { gap: 18px; } }
 .ts-nav a:hover { color: var(--text); }
 .ts-header-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; }
 .ts-login { white-space: nowrap; padding: 0 14px; height: 40px; display: inline-flex; align-items: center; font-size: 14px; font-weight: 600; border-radius: var(--radius-md); }
 .ts-login:hover { background: rgba(255,255,255,0.06); }
-@media (max-width: 860px) { .ts-nav { display: none; } .ts-header-in { gap: 16px; height: 60px; } }
+@media (max-width: 920px) { .ts-nav { display: none; } .ts-header-in { gap: 16px; height: 60px; } }
 @media (max-width: 480px) {
   .ts-login { border: 1px solid var(--line); }
   .ts-login + .tv-b { display: none; } /* le bouton principal est déjà dans la page */
@@ -229,6 +230,11 @@
 .ts-auth-main { display: flex; flex-direction: column; min-height: 100svh; padding: 28px var(--gutter) 24px; }
 .ts-auth-form { width: 100%; max-width: 440px; margin: auto; padding: 48px 0; }
 .ts-auth-form h1 { font-family: 'Archivo', sans-serif; font-stretch: 114%; font-weight: 640; font-size: clamp(1.8rem, 3vw, 2.35rem); letter-spacing: -0.034em; line-height: 1.08; }
+/* Sur téléphone, le maillot choisi suit à côté du titre */
+.ts-auth-tete { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.ts-mini { flex: 0 0 104px; margin: -14px -8px 0 0; }
+@media (max-width: 999px) { .ts-auth-tete { min-height: 112px; } }
+@media (min-width: 1000px) { .ts-auth-tete .ts-mini { display: none; } }
 .ts-auth-sub { color: var(--muted); font-size: 15px; line-height: 1.55; margin: 10px 0 30px; }
 .ts-auth-sub a, .ts-auth-alt a, .ts-auth-alt button, .ts-link { color: var(--text); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line-strong); }
 .ts-auth-sub a:hover, .ts-auth-alt a:hover, .ts-link:hover { text-decoration-color: var(--lime); }

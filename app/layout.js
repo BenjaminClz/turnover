@@ -3,6 +3,7 @@ import './site.css';
 import CookieBanner from '@/components/CookieBanner';
 import SiteFooter from '@/components/site/SiteFooter';
 import { SITE_URL } from '@/lib/site';
+import { SECOURS_PHOTO } from '@/lib/images';
 import { Analytics } from '@vercel/analytics/react';
 
 export const metadata = {
@@ -34,7 +35,7 @@ export default function RootLayout({ children }) {
         <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
         <link rel="icon" href="/icons/icon-192.png" />
         {/* L'invitation à installer arrive parfois avant le reste de la page : on la garde pour le bouton « Installer » */}
-        <script dangerouslySetInnerHTML={{ __html: "addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__tvInstall=e;dispatchEvent(new Event('tv-install'))});addEventListener('appinstalled',function(){window.__tvInstall=null;dispatchEvent(new Event('tv-install'))})" }} />
+        <script dangerouslySetInnerHTML={{ __html: SECOURS_PHOTO + "addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__tvInstall=e;dispatchEvent(new Event('tv-install'))});addEventListener('appinstalled',function(){window.__tvInstall=null;dispatchEvent(new Event('tv-install'))})" }} />
       </head>
       <body>
         {children}

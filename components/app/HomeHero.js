@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { NUMEROS, ROLE_ICONS, ROLE_LABELS } from '@/lib/constants';
 import { needTitle, needSub, needStatus, isVisibleNeed } from '@/lib/needs';
 import { homePhoto } from '@/components/Photo';
+import { lire, garder } from '@/lib/memoire';
 import { AppHero, LowerThird } from '@/components/app/blocks';
 
 const STAFF_UN = {
@@ -16,7 +17,10 @@ const clubsQuiCherchent = (n, quoi) => `${pluriel(n, 'club cherche', 'clubs cher
 // Données de l'accueil connecté : ma fiche, et l'autre côté du marché
 // (les postes ouverts pour un joueur ou un staff, les joueurs pour un club).
 export function useHomeData(supabase, user, profile) {
-  const [data, setData] = useState({ loading: true, listing: null, mine: [], needs: [], players: [] });
+  const [data, setData] = useState(() => {
+    const connu = lire(user.id, 'accueil');
+    return connu ? { ...connu, loading: false } : { loading: true, listing: null, mine: [], needs: [], players: [] };
+  });
   const role = profile?.role;
 
   useEffect(() => {
@@ -40,6 +44,7 @@ export function useHomeData(supabase, user, profile) {
         ]);
         next = { listing: listing?.[0] || null, needs: (needs || []).filter(isVisibleNeed), mine: [], players: [] };
       }
+      garder(user.id, 'accueil', next);
       if (active) setData({ loading: false, ...next });
     })();
     return () => { active = false; };

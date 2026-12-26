@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { createClient } from '@/lib/supabase-client';
 
-export default function NotificationsBell({ user, onNavigate }) {
+export default function NotificationsBell({ user, onNavigate, onLien }) {
   const supabase = createClient();
   const [notifs, setNotifs] = useState([]);
   const [open, setOpen] = useState(false);
@@ -51,7 +51,9 @@ export default function NotificationsBell({ user, onNavigate }) {
       load();
     }
     setOpen(false);
-    if (n.link_tab) onNavigate(n.link_tab);
+    // Certaines mènent à un endroit précis : la bonne conversation, la bonne partie de Mon espace
+    if (/^\/app(\?[\w=&%.-]*)?$/.test(n.lien || '')) onLien(n.lien);
+    else if (n.link_tab) onNavigate(n.link_tab);
   };
 
   const markAllRead = async () => {

@@ -1,0 +1,19 @@
+/* Maillot vu de dos : couleurs du club en dessous, plis et lumière par-dessus.
+   relief-g : lumière venant de la gauche ; relief-d : de la droite. --jour (0 à 1) passe de l'une à l'autre. */
+.tm { position: relative; display: block; width: 100%; aspect-ratio: 1; container-type: inline-size; }
+.tm > span, .tm-tissu > span { position: absolute; }
+.tm-ombre { inset: 3.5% -1% -3.5% 1%; background: url(/maillot/ombre-240.webp) center / 100% 100% no-repeat; opacity: .72; }
+.tm-tissu { inset: 0; isolation: isolate; -webkit-mask: url(/maillot/forme-480.webp) center / 100% 100% no-repeat; mask: url(/maillot/forme-480.webp) center / 100% 100% no-repeat; }
+.tm-lisere { inset: 0; background: var(--tm-c2); -webkit-mask: url(/maillot/lisere-480.webp) center / 100% 100% no-repeat; mask: url(/maillot/lisere-480.webp) center / 100% 100% no-repeat; }
+.tm-relief { inset: 0; mix-blend-mode: hard-light; background: url(/maillot/relief-g-480.webp) center / 100% 100% no-repeat; }
+.tm-relief::after { content: ''; position: absolute; inset: 0; background: url(/maillot/relief-d-480.webp) center / 100% 100% no-repeat; opacity: var(--jour, .3); }
+.tm-grand .tm-tissu { -webkit-mask-image: url(/maillot/forme-960.webp); mask-image: url(/maillot/forme-960.webp); }
+.tm-grand .tm-lisere { -webkit-mask-image: url(/maillot/lisere-960.webp); mask-image: url(/maillot/lisere-960.webp); }
+.tm-grand .tm-relief { background-image: url(/maillot/relief-g-960.webp); }
+.tm-grand .tm-relief::after { background-image: url(/maillot/relief-d-960.webp); }
+
+.tm-nom, .tm-num { left: 0; right: 0; text-align: center; white-space: nowrap; font-family: 'Archivo', sans-serif; line-height: 1; user-select: none;
+  paint-order: stroke fill; stroke-linejoin: round; }
+.tm-nom { top: 20.5%; font-stretch: 100%; font-weight: 700; letter-spacing: .02em; font-size: min(8.2cqw, calc(49cqw / (var(--l) * .72))); }
+.tm-num { top: 30.5%; font-stretch: 108%; font-weight: 780; letter-spacing: -.045em; font-size: 38cqw; }
+.tm-mot { top: 34%; font-stretch: 92%; letter-spacing: -.01em; font-size: min(15cqw, calc(52cqw / (var(--l) * .64))); }

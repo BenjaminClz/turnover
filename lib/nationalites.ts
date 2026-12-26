@@ -1,8 +1,9 @@
-import countries from 'i18n-iso-countries';
-import fr from 'i18n-iso-countries/langs/fr.json';
+// Noms des pays fournis par le navigateur : plus de bibliothèque ni de fichier à télécharger
+const CODES = 'AFALDZASADAOAIAQAGARAMAWAUATAZBSBHBDBBBYBEBZBJBMBTBOBABWBVBRIOBNBGBFBIKHCMCACVKYCFTDCLCNCXCCCOKMCGCDCKCRCIHRCUCYCZDKDJDMDOECEGSVGQEREEETFKFOFJFIFRGFPFTFGAGMGEDEGHGIGRGLGDGPGUGTGNGWGYHTHMVAHNHKHUISINIDIRIQIEILITJMJPJOKZKEKIKPKRKWKGLALVLBLSLRLYLILTLUMOMGMWMYMVMLMTMHMQMRMUYTMXFMMDMCMNMSMAMZMMNANRNPNLNCNZNINENGNUNFMPMKNOOMPKPWPSPAPGPYPEPHPNPLPTPRQARERORURWSHKNLCPMVCWSSMSTSASNSCSLSGSKSISBSOZAGSESLKSDSRSJSZSECHSYTWTJTZTHTLTGTKTOTTTNTRTMTCTVUGUAAEGBUSUMUYUZVUVEVNVGVIWFEHYEZMZWAXBQCWGGIMJEMEBLMFRSSXSSXK';
+const noms = new Intl.DisplayNames(['fr'], { type: 'region' });
 
-countries.registerLocale(fr);
+export const nomNationalite = (code: string) => { try { return noms.of(code) || code; } catch { return code; } };
 
-export const nationalites = Object.entries(countries.getNames('fr'))
-  .map(([code, nom]) => ({ code, nom }))
-  .sort((a, b) => a.nom.localeCompare(b.nom));
+export const nationalites = (CODES.match(/../g) || [])
+  .map((code) => ({ code, nom: nomNationalite(code) }))
+  .sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { createClient } from '@/lib/supabase-client';
 import { Field, TextInput, PrimaryButton } from '@/components/ui';
 import PasswordInput from '@/components/auth/PasswordInput';
+import { useSaisiePrecoce } from '@/lib/saisie';
 
 export default function LoginForm({ suite = '/app', signupHref = '/inscription' }) {
   const supabase = createClient();
@@ -12,6 +13,8 @@ export default function LoginForm({ suite = '/app', signupHref = '/inscription' 
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+
+  const formRef = useSaisiePrecoce((v) => { if (v.email) setEmail(v.email); if (v.password) setPassword(v.password); });
 
   const go = (m) => { setMode(m); setError(''); };
 
@@ -44,7 +47,7 @@ export default function LoginForm({ suite = '/app', signupHref = '/inscription' 
 
   const emailField = (
     <Field label="E-mail">
-      <TextInput type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="toi@exemple.com" />
+      <TextInput type="email" name="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="toi@exemple.com" />
     </Field>
   );
 
@@ -72,16 +75,16 @@ export default function LoginForm({ suite = '/app', signupHref = '/inscription' 
   }
 
   return (
-    <form onSubmit={handleLogin}>
+    <form ref={formRef} onSubmit={handleLogin}>
       <h1>Se connecter</h1>
-      <p className="ts-auth-sub">Pas encore de compte ? <a href={signupHref}>Créer un compte</a></p>
+      <p className="ts-auth-sub">Pas encore de compte&nbsp;? <a href={signupHref}>Créer un compte</a></p>
       {emailField}
       <Field label="Mot de passe">
-        <PasswordInput required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+        <PasswordInput name="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
       </Field>
       {error && <div className="ts-err" role="alert">{error}</div>}
       <PrimaryButton type="submit" size="lg" disabled={loading}>{loading ? 'Connexion…' : 'Se connecter'}</PrimaryButton>
-      <p className="ts-auth-alt"><button type="button" className="ts-link" onClick={() => go('forgot')}>Mot de passe oublié ?</button></p>
+      <p className="ts-auth-alt"><button type="button" className="ts-link" onClick={() => go('forgot')}>Mot de passe oublié&nbsp;?</button></p>
     </form>
   );
 }

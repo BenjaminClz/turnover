@@ -1,0 +1,129 @@
+/* Le vestiaire d'un club. Proportions du décor (public/maillot/casier-*.webp) :
+   tablette à 10,7 %, patère à 20,6 %, banc à 75 % de la hauteur. */
+.tl { --h: clamp(500px, calc(100svh - 330px), 700px); --w: calc(var(--h) * .46935); background: linear-gradient(#0B1F1A, #0f1a15 60%, #000 82% 98%, #0B1F1A 99.5%); overflow: hidden; padding-bottom: 3px; }
+.tl-tete { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 20px 48px; padding-top: clamp(24px, 4.6vh, 52px); padding-bottom: clamp(20px, 3.4vh, 36px); }
+.tl-club { display: flex; align-items: center; gap: clamp(16px, 2vw, 28px); min-width: 0; }
+.tl-club .ts-h1 { font-size: clamp(2rem, 4.8vw, 4.6rem); }
+.tl-club p { margin-top: 10px; font-size: clamp(15px, 1.25vw, 18px); color: var(--text-2); }
+.tl-ecusson { flex-shrink: 0; width: clamp(60px, 6.6vw, 104px); height: clamp(60px, 6.6vw, 104px); border-radius: 999px; object-fit: contain; background: #fff; display: grid; place-items: center; }
+.tl-ecusson-vide { background: var(--surface-2); border: 1px solid var(--line); color: var(--text-2); font-weight: 600; font-size: clamp(20px, 2vw, 32px); }
+.tl-nom { display: grid; gap: 4px; }
+.tl-nom span { font-size: 14px; color: var(--text-2); }
+.tl-nom input { width: 260px; padding: 2px 0 8px; border: 0; border-bottom: 2px solid var(--line-strong); border-radius: 0; background: none; color: var(--text); font-family: 'Archivo', sans-serif; font-stretch: 110%; font-weight: 700; font-size: 24px; letter-spacing: -.01em; }
+.tl-nom input::placeholder { color: var(--muted); font-weight: 500; }
+.tl-nom input:focus { outline: none; border-color: var(--lime); }
+
+.tl-scene { position: relative; }
+.tl-scene::after { content: ''; position: absolute; left: 0; right: 0; bottom: -2px; height: 8%; background: linear-gradient(transparent, var(--bg) calc(100% - 4px)); pointer-events: none; }
+.tl-rangee { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding-left: max(var(--gutter), calc((100vw - 1384px) / 2 + var(--gutter))); }
+.tl-rangee::-webkit-scrollbar { display: none; }
+.tl-piste { --deb: max(var(--gutter), calc((100vw - 1384px) / 2 + var(--gutter))); list-style: none; display: flex; width: max-content; min-width: 100%; height: var(--h); padding: 0 var(--w) 0 var(--deb); background: url(/maillot/casier-off.webp) var(--deb) 0 / var(--w) var(--h) repeat-x; }
+.tl-casier { position: relative; flex: 0 0 var(--w); width: var(--w); scroll-snap-align: start; }
+.tl-casier > a, .tl-casier > div { position: absolute; inset: 0; display: block; }
+.tl-casier > a:focus-visible { outline-offset: -6px; }
+.tl-allume::before { content: ''; position: absolute; inset: 0; background: url(/maillot/casier-on.webp) center / 100% 100%; animation: tl-lampe .9s steps(1, end) both; }
+.tl-allume:nth-child(2)::before { animation-delay: .22s; } .tl-allume:nth-child(3)::before { animation-delay: .38s; } .tl-allume:nth-child(4)::before { animation-delay: .5s; } .tl-allume:nth-child(n+5)::before { animation-delay: .6s; }
+@keyframes tl-lampe { 0% { opacity: 0; } 34% { opacity: .75; } 40% { opacity: .1; } 58% { opacity: .9; } 63% { opacity: .35; } 74%, 100% { opacity: 1; } }
+
+.tl-plaque { position: absolute; z-index: 2; left: 7%; right: 7%; top: 0; height: 10.4%; display: flex; flex-direction: column; justify-content: center; text-align: center; line-height: 1.2; }
+.tl-plaque strong { font-family: 'Archivo', sans-serif; font-stretch: 110%; font-weight: 640; font-size: 19px; letter-spacing: -.02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tl-plaque span { font-size: 14px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tl-patere { position: absolute; left: 3%; width: 94%; top: 16.2%; perspective: 900px; }
+.tl-patere .tm { transform-origin: 50% 9.8%; transform: rotate(calc(var(--balance, 0deg) * var(--souple, 1))) rotateY(var(--ry, 0deg)) rotateX(var(--rx, 0deg)); }
+.tl-casier:nth-child(3n+2) { --souple: 1.25; } .tl-casier:nth-child(3n) { --souple: .82; }
+@media (hover: hover) { .tl-patere .tm { transition: transform .22s var(--ease); } .tl-piste[style*="deg"]:not([style*=" 0deg"]) .tm { transition: none; } }
+/* Place occupée : la lampe du casier est éteinte */
+.tl-casier:not(.tl-allume) .tl-patere { filter: brightness(.62) saturate(.9); }
+.tl-casier:not(.tl-allume) > a:hover .tl-patere { filter: brightness(.85); }
+.tl-pied { position: absolute; left: 8%; right: 8%; top: 80.5%; display: grid; justify-items: center; gap: 8px; text-align: center; }
+.tl-pied .tv-b { width: 100%; height: 46px; font-size: 15px; }
+.tl-pied small { font-size: 14px; color: var(--text-2); }
+.tl-voir { font-size: 14px; font-weight: 600; color: var(--text-2); text-decoration: underline; text-underline-offset: 3px; }
+a:hover .tl-voir { color: var(--text); }
+
+.tl-fleche { position: absolute; top: 42%; left: 16px; width: 52px; height: 52px; display: grid; place-items: center; border: 0; border-radius: 999px; background: var(--chalk); color: var(--chalk-ink); cursor: pointer; }
+.tl-fleche-d { left: auto; right: 16px; }
+.tl-fleche:hover { background: #fff; }
+@media (hover: none) { .tl-fleche { display: none; } }
+@media (max-width: 720px) {
+  .tl { --h: clamp(470px, calc(100svh - 326px), 600px); }
+  .tl-tete { gap: 16px; }
+  .tl-nom { width: 100%; grid-template-columns: auto 1fr; align-items: baseline; gap: 12px; }
+  .tl-nom input { width: 100%; min-width: 0; font-size: 20px; padding-bottom: 5px; }
+}
+@media (prefers-reduced-motion: reduce) { .tl-allume::before { animation: none; } }
+
+/* Sous le vestiaire */
+body:has(.tl) { padding-bottom: 0; }
+.tl-suite { position: relative; }
+/* La barre du bas n'arrive qu'une fois le vestiaire passé : ses boutons suffisent avant */
+.tl-barre { position: absolute; inset: 58vh 0 0; display: flex; flex-direction: column; justify-content: flex-end; pointer-events: none; }
+.tl-barre .pj-cta-bar { position: sticky; pointer-events: auto; }
+.tl-suite .pj-cta-inner { max-width: 1384px; }
+.tl-corps { display: grid; gap: clamp(56px, 7vw, 112px); padding-top: clamp(64px, 8vw, 120px); padding-bottom: clamp(72px, 9vw, 136px); }
+@media (min-width: 980px) { .tl-corps { grid-template-columns: minmax(0, 1.9fr) minmax(260px, 1fr); } }
+.tl-corps section + section { margin-top: clamp(64px, 7vw, 104px); }
+.tl-corps section { scroll-margin-top: 90px; }
+.tl-corps .ts-h2 { font-size: clamp(1.8rem, 3.2vw, 2.9rem); }
+.tl-liste { list-style: none; margin-top: 28px; border-top: 1px solid var(--line); }
+.tl-liste li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px 32px; align-items: start; padding: 26px 0; border-bottom: 1px solid var(--line); }
+.tl-liste h3 { font-family: 'Archivo', sans-serif; font-stretch: 112%; font-weight: 620; font-size: clamp(1.25rem, 1.7vw, 1.55rem); letter-spacing: -.028em; line-height: 1.15; }
+.tl-meta { margin-top: 6px; font-size: 15px; line-height: 1.5; color: var(--muted); }
+.tl-details { margin-top: 14px; max-width: 62ch; font-size: 16px; line-height: 1.6; color: var(--text-2); white-space: pre-line; }
+.tl-complet { font-size: 15px; color: var(--muted); }
+.tl-infos { display: grid; gap: 32px; align-content: start; }
+.tl-infos > div { border-top: 1px solid var(--line); padding-top: 18px; font-size: 16px; line-height: 1.6; color: var(--text-2); }
+.tl-infos h2 { font-size: 16px; font-weight: 600; color: var(--text); margin-bottom: 6px; }
+.tl-infos a:not(.tv-b) { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; color: var(--text); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.tl-infos .tv-b { margin-top: 14px; }
+@media (max-width: 560px) { .tl-liste li { grid-template-columns: 1fr; } .tl-liste .tv-b { justify-self: start; } }
+
+/* Un casier seul (mission, invitation, choix des couleurs) : on cadre du haut de la patère au bas du maillot */
+.tl-niche { --w: 300px; --h: calc(var(--w) * 2.1306); position: relative; overflow: hidden; height: calc(var(--h) * .56); background: #0a1713 url(/maillot/casier-off.webp) 50% calc(var(--h) * -.075) / var(--w) var(--h) repeat-x; }
+.tl-niche > div { position: absolute; left: calc(50% - var(--w) / 2); top: calc(var(--h) * -.075); width: var(--w); height: var(--h); background: url(/maillot/casier-on.webp) center / 100% 100%; }
+
+/* Page d'une mission bénévole */
+.tb { display: grid; }
+.tb-niche { --w: clamp(228px, 64vw, 280px); height: calc(var(--h) * .39); }
+.tb-texte { padding: 28px var(--gutter) 72px; }
+.tb-club { display: inline-flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 600; color: var(--text-2); }
+.tb-club:hover { color: var(--text); }
+.tb-club .tl-ecusson { width: 34px; height: 34px; font-size: 12px; }
+.tb-texte h1 { margin-top: 14px; font-size: clamp(2.1rem, 5vw, 4.2rem); }
+.tb-quand { margin-top: 14px; font-size: clamp(18px, 1.6vw, 21px); font-weight: 600; }
+.tb-lieu { margin-top: 4px; font-size: 16px; color: var(--text-2); }
+.tb-lieu a { text-decoration: underline; text-underline-offset: 3px; }
+.tb-details { margin-top: 14px; max-width: 52ch; font-size: 16px; line-height: 1.6; color: var(--text-2); white-space: pre-line; }
+.tb-action { margin-top: 28px; padding-top: 24px; border-top: 1px solid var(--line); }
+.tb-action h2 { font-family: 'Archivo', sans-serif; font-stretch: 112%; font-weight: 640; font-size: clamp(1.4rem, 2.2vw, 1.9rem); letter-spacing: -.028em; line-height: 1.12; }
+.tb-action h2 + p { margin-top: 8px; font-size: 16px; color: var(--text-2); }
+.tb-action form { display: grid; gap: 14px; margin-top: 18px; max-width: 460px; }
+.tb-action label { display: grid; gap: 6px; font-size: 14px; font-weight: 500; color: var(--text-2); }
+.tb-action .tv-input { height: 50px; font-size: 17px; }
+.tb-boutons { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+.tb-action > .tv-b { margin-top: 20px; }
+.tb-note { margin-top: 14px; max-width: 46ch; font-size: 14px; line-height: 1.5; color: var(--muted); }
+.tb-message { margin-top: 16px; font-size: 15px; color: var(--text); }
+.tb-lien { margin-top: 18px; padding: 6px 0; border: 0; background: none; color: var(--text-2); font-size: 15px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.tb-lien:hover { color: var(--text); }
+@media (min-width: 980px) {
+  .tb { grid-template-columns: minmax(0, 1fr) minmax(480px, 1fr); min-height: calc(100svh - 68px); }
+  .tb-niche { --w: clamp(340px, 30vw, 460px); height: auto; min-height: 640px; background-position: 50% calc(var(--h) * -.06); }
+  .tb-niche > div { top: calc(var(--h) * -.06); }
+  .tb-texte { align-self: center; padding: 48px max(var(--gutter), calc((100vw - 1384px) / 2 + var(--gutter))) 72px clamp(40px, 5vw, 88px); }
+}
+
+/* À droite du formulaire d'inscription */
+.ts-auth-niche { --w: clamp(400px, 36vw, 580px); position: absolute; inset: 0; height: auto; background-position: 50% 50%; }
+.ts-auth-niche > div { top: calc(50% - var(--h) / 2); }
+
+/* Sur l'accueil : rien n'est calculé ni téléchargé tant que le vestiaire est loin */
+.tl-accueil { --h: clamp(480px, 74vh, 640px); content-visibility: auto; contain-intrinsic-size: auto 900px; padding-top: clamp(48px, 7vw, 104px); scroll-margin-top: 60px; }
+.tl-accueil .ts-lead { margin-top: 18px; max-width: 46ch; }
+.ts-niche { --w: clamp(280px, 34vw, 440px); border-radius: 16px; content-visibility: auto; contain-intrinsic-size: auto 480px; }
+
+/* Le maillot qui passe d'une page à l'autre. --coupe : part du bas cachée par le bord du casier à l'arrivée */
+.tl-emporte, .ts-mini, .ts-auth-niche .tm, .tb-niche .tm, .pj-niche .tm { view-transition-name: maillot; }
+.pj-avatar { view-transition-name: portrait; }
+:root:has(.pj-niche) { --coupe: 13.2%; }
+@media (max-width: 979px) { :root:has(.tb-niche) { --coupe: 31.3%; } }

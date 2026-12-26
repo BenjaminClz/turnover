@@ -5,10 +5,9 @@ import { Badge, TextArea } from '@/components/ui';
 import { avatarUrl } from '@/components/AvatarUpload';
 import PlayerCard from '@/components/PlayerCard';
 import ProfileMediaGrid from '@/components/ProfileMediaGrid';
-import { nationalites } from '@/lib/nationalites';
+import { nomNationalite } from '@/lib/nationalites';
 
 const initials = (name) => (name || '?').split(' ').map((w) => w[0]).filter(Boolean).slice(0, 2).join('').toUpperCase();
-const nomNationalite = (code) => nationalites.find((n) => n.code === code)?.nom || code;
 
 const lastSeenLabel = (dateStr) => {
   if (!dateStr) return null;

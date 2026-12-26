@@ -5,8 +5,13 @@ import { useState, useEffect } from 'react';
 export default function CookieBanner() {
   const [visible, setVisible] = useState(false);
 
+  // Une simple information, sans choix à faire : elle attend le premier geste pour ne pas masquer l'arrivée sur le site
   useEffect(() => {
-    try { if (!localStorage.getItem('tv-cookie-consent')) setVisible(true); } catch { /* stockage indisponible */ }
+    try { if (localStorage.getItem('tv-cookie-consent')) return undefined; } catch { return undefined; }
+    const gestes = ['scroll', 'pointerdown', 'keydown'];
+    const montrer = () => { gestes.forEach((g) => window.removeEventListener(g, montrer)); setVisible(true); };
+    gestes.forEach((g) => window.addEventListener(g, montrer, { passive: true }));
+    return () => gestes.forEach((g) => window.removeEventListener(g, montrer));
   }, []);
 
   const accept = () => {

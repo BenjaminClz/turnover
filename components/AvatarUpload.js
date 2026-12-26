@@ -2,31 +2,29 @@
 
 import { useState, useRef } from 'react';
 import { createClient } from '@/lib/supabase-client';
-import { toWebImage, isHeicFile, heicError } from '@/lib/heic';
+import { preparerPhoto, heicError } from '@/lib/heic';
+import { petite } from '@/lib/images';
 
 const BUCKET = 'avatars';
 const MAX_FILE_BYTES = 5 * 1024 * 1024; // 5 Mo, largement suffisant pour une photo de profil
 
-export function avatarUrl(supabase, path) {
+// w : largeur voulue, en pixels réels (un écran récent en affiche 2 ou 3 par point)
+export function avatarUrl(supabase, path, w = 96) {
   if (!path) return null;
-  return supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+  return petite(supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl, w);
 }
 
 export default function AvatarUpload({ userId, currentPath, onUploaded, showToast, size = 84, overlay = false }) {
   const supabase = createClient();
   const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef(null);
-  const url = avatarUrl(supabase, currentPath);
+  const url = avatarUrl(supabase, currentPath, 384);
 
   const handleFile = async (original) => {
     if (!original) return;
-    let file = original;
-    // Photo d'iPhone : convertie en JPEG pour être lisible partout
-    if (await isHeicFile(original)) {
-      setUploading(true);
-      try { file = await toWebImage(original); } catch { setUploading(false); showToast(heicError(original.name)); return; }
-      setUploading(false);
-    }
+    let file;
+    setUploading(true);
+    try { file = await preparerPhoto(original, 640); } catch { showToast(heicError(original.name)); return; } finally { setUploading(false); }
     if (!file.type.startsWith('image/')) { showToast('Choisis une image (jpg, png…).'); return; }
     if (file.size > MAX_FILE_BYTES) { showToast('Image trop lourde (max 5 Mo).'); return; }
 

@@ -7,7 +7,8 @@ import { avatarUrl } from '@/components/AvatarUpload';
 import { ROLE_LABELS } from '@/lib/constants';
 import { SkeletonGrid } from '@/components/Skeleton';
 import { Icon } from '@/components/icons';
-import { toWebImage, isHeicFile, isHeicPath, heicError } from '@/lib/heic';
+import { preparerPhoto, isHeicPath, heicError } from '@/lib/heic';
+import { photo } from '@/lib/images';
 
 const BUCKET = 'gallery';
 const MAX_FILE_BYTES = 20 * 1024 * 1024; // 20 Mo par fichier
@@ -122,11 +123,8 @@ export default function GalleryTab({
     if (files.length === 0) return;
     setUploading(true);
     for (const original of files) {
-      let file = original;
-      // Photo d'iPhone : convertie en JPEG pour être lisible partout
-      if (await isHeicFile(original)) {
-        try { file = await toWebImage(original); } catch { showToast(heicError(original.name)); continue; }
-      }
+      let file;
+      try { file = await preparerPhoto(original); } catch { showToast(heicError(original.name)); continue; }
       const isImage = file.type.startsWith('image/');
       const isVideo = file.type.startsWith('video/');
       if (!isImage && !isVideo) { showToast(`${file.name} : type non supporté.`); continue; }
@@ -157,8 +155,8 @@ export default function GalleryTab({
     for (const item of heicItems) {
       try {
         const blob = await (await fetch(item.url)).blob();
-        const file = await toWebImage(new File([blob], item.file_path.split('/').pop(), { type: 'image/heic' }));
-        const path = `${userId}/${Date.now()}_${Math.random().toString(36).slice(2, 8)}.jpg`;
+        const file = await preparerPhoto(new File([blob], item.file_path.split('/').pop(), { type: 'image/heic' }));
+        const path = `${userId}/${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${file.name.split('.').pop()}`;
         const { error: uploadError } = await supabase.storage.from(BUCKET).upload(path, file);
         if (uploadError) throw uploadError;
         // .select() : sans droit de modification, Supabase ne renvoie pas d'erreur mais zéro ligne
@@ -302,11 +300,11 @@ export default function GalleryTab({
       {items.map((item, i) => (
         <button key={item.id} onClick={() => setOpenIndex(i)} style={{ position: 'relative', display: 'block', borderRadius: 8, overflow: 'hidden', border: '1px solid var(--line)', background: 'var(--bg)', cursor: 'pointer', padding: 0 }}>
           {item.media_type === 'video' ? (
-            <video src={item.url} muted style={{ width: '100%', height: 'auto', display: 'block' }} />
+            <video src={item.url} muted preload="metadata" style={{ width: '100%', height: 'auto', display: 'block' }} />
           ) : isHeicPath(item.file_path) ? (
             <span style={{ display: 'grid', placeItems: 'center', aspectRatio: '1', padding: 12, fontSize: 13, color: 'var(--muted)' }}>Photo à convertir</span>
           ) : (
-            <img src={item.url} alt="" style={{ width: '100%', height: 'auto', display: 'block' }} />
+            <img {...photo(item.url, '(max-width: 700px) 50vw, 320px')} alt="" loading="lazy" decoding="async" style={{ width: '100%', height: 'auto', display: 'block' }} />
           )}
           {item.media_type === 'video' && (
             <span style={{ position: 'absolute', top: 6, right: 8, color: '#fff', display: 'flex', filter: 'drop-shadow(0 1px 2px rgba(0,0,0,0.7))' }}><PlayIcon size={15} /></span>
@@ -489,7 +487,7 @@ function PostCard({ item, isOwner, canInteract, ownerName, ownerAvatar, ownerRol
         {item.media_type === 'video' ? (
           <video src={item.url} controls style={{ width: '100%', maxHeight: 560, display: 'block' }} />
         ) : (
-          <img src={item.url} alt="" style={{ width: '100%', maxHeight: 560, objectFit: 'contain', display: 'block' }} />
+          <img {...photo(item.url, '(max-width: 700px) 100vw, 760px', [640, 1080, 1920])} alt="" style={{ width: '100%', maxHeight: 560, objectFit: 'contain', display: 'block' }} />
         )}
         {modal && position && (
           <span style={{ position: 'absolute', top: 8, left: 10, background: 'rgba(11,31,26,0.6)', color: 'var(--text)', fontSize: 12, padding: '2px 9px', borderRadius: 8 }}>{position}</span>

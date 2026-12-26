@@ -1,5 +1,5 @@
 import { ImageResponse } from 'next/og';
-import { supaGet } from '@/lib/publicPage';
+import { supaGet } from '@/lib/lecture';
 import { fetchImageDataUrl } from '@/lib/og';
 import { cleanId } from '@/lib/candidature';
 import { Affiche, FORMATS, loadAfficheFonts } from '@/lib/affiche';
@@ -12,7 +12,7 @@ export async function GET(request, { params }) {
   if (!clubId || !needId) return new Response('Annonce introuvable', { status: 404 });
 
   const [clubs, needs] = await Promise.all([
-    supaGet(`public_club_profiles?id=eq.${clubId}&select=id,nom,avatar_path`, 0),
+    supaGet(`public_club_profiles?id=eq.${clubId}&select=*`, 0),
     supaGet(`public_club_needs?id=eq.${needId}&owner_id=eq.${clubId}&select=*`, 0),
   ]);
   const [club, need] = [clubs?.[0], needs?.[0]];

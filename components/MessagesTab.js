@@ -9,21 +9,28 @@ import ReportButton from '@/components/ReportButton';
 import { SkeletonList } from '@/components/Skeleton';
 import { PhotoEmpty } from '@/components/app/blocks';
 import { Icon } from '@/components/icons';
+import { lire, garder } from '@/lib/memoire';
 import BlockButton from '@/components/BlockButton';
 import { useBlocage } from '@/lib/blocage';
+import { FormEssai, CarteEssai } from '@/components/messages/Essai';
+
+const ESSAI = 'essai:essais(id, quand, lieu, statut, auteur)';
+const quandCourt = (d) => { const h = (Date.now() - new Date(d)) / 36e5; return new Intl.DateTimeFormat('fr-FR', h < 20 ? { hour: '2-digit', minute: '2-digit' } : h < 150 ? { weekday: 'short' } : { day: 'numeric', month: 'short' }).format(new Date(d)); };
 
 export default function MessagesTab({ user, profile, onRead, pendingConvTarget, clearPendingConvTarget, showToast, onNavigate }) {
   const supabase = createClient();
   const isClub = profile?.role === 'club';
+  const pret = 'adresse_page' in (profile || {}); // script SQL 20 lancé : les essais existent
   const { isActive } = useSubscription(isClub ? user.id : null);
   const { hidden } = useBlocage();
-  const [allConversations, setConversations] = useState([]);
+  const [allConversations, setConversations] = useState(() => lire(user.id, 'conversations') || []);
   const [activeConvId, setActiveConvId] = useState(null);
   const [messages, setMessages] = useState([]);
   const [msgInput, setMsgInput] = useState('');
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(allConversations.length === 0);
   const [unlocking, setUnlocking] = useState(false);
   const [otherTyping, setOtherTyping] = useState(false);
+  const [formEssai, setFormEssai] = useState(false);
   const bottomRef = useRef(null);
   const channelRef = useRef(null);
   const typingTimeoutRef = useRef(null);
@@ -36,21 +43,27 @@ export default function MessagesTab({ user, profile, onRead, pendingConvTarget, 
   );
 
   const loadConversations = async () => {
-    setLoading(true);
     const { data, error } = await supabase
       .from('conversations')
       .select(`
         id, context, participant_1, participant_2, unlocked_by_club, club_need_id,
-        p1:profiles!conversations_participant_1_fkey(id, nom, avatar_path),
-        p2:profiles!conversations_participant_2_fkey(id, nom, avatar_path)
+        created_at,
+        p1:profiles!conversations_participant_1_fkey(id, nom, avatar_path, role, adresse),
+        p2:profiles!conversations_participant_2_fkey(id, nom, avatar_path, role, adresse),
+        messages(content, created_at, sender_id, read_at)
       `)
       .or(`participant_1.eq.${user.id},participant_2.eq.${user.id}`)
-      .order('created_at', { ascending: false });
+      .order('created_at', { referencedTable: 'messages', ascending: false })
+      .limit(1, { referencedTable: 'messages' });
     if (error) { setLoading(false); return; }
-    setConversations(data || []);
+    // La plus récente en haut, comme dans toutes les messageries
+    const liste = (data || []).map(({ messages: [dernier], ...c }) => ({ ...c, dernier })).sort((a, b) => new Date(b.dernier?.created_at || b.created_at) - new Date(a.dernier?.created_at || a.created_at));
+    setConversations(liste);
+    garder(user.id, 'conversations', liste);
     setLoading(false);
-    return data || [];
+    return liste;
   };
+  const noterDernier = (convId, dernier) => setConversations((l) => l.map((c) => (c.id === convId ? { ...c, dernier } : c)));
 
   useEffect(() => { loadConversations(); }, []);
 
@@ -94,17 +107,20 @@ export default function MessagesTab({ user, profile, onRead, pendingConvTarget, 
     await loadConversations();
   };
 
+  const activeConv = conversations.find((c) => c.id === activeConvId);
+  const activeLocked = isLockedForMe(activeConv);
+
   // Charge les messages de la conversation active + s'abonne au temps réel
   useEffect(() => {
-    if (!activeConvId) { setMessages([]); return; }
-    const conv = conversations.find((c) => c.id === activeConvId);
-    if (isLockedForMe(conv)) { setMessages([]); return; } // ne charge pas le contenu si verrouillé
+    setFormEssai(false);
+    setMessages([]);
+    if (!activeConvId || !activeConv || activeLocked) return undefined; // ne charge pas le contenu si verrouillé
 
     let isMounted = true;
     (async () => {
       const { data } = await supabase
         .from('messages')
-        .select('*')
+        .select(pret ? `*, ${ESSAI}` : '*')
         .eq('conversation_id', activeConvId)
         .order('created_at', { ascending: true });
       if (isMounted) setMessages(data || []);
@@ -114,21 +130,23 @@ export default function MessagesTab({ user, profile, onRead, pendingConvTarget, 
         .neq('sender_id', user.id)
         .is('read_at', null);
       onRead();
+      setConversations((l) => l.map((c) => (c.id === activeConvId && c.dernier && c.dernier.sender_id !== user.id ? { ...c, dernier: { ...c.dernier, read_at: c.dernier.read_at || new Date().toISOString() } } : c)));
     })();
 
     setOtherTyping(false);
     const channel = supabase
       .channel(`messages:${activeConvId}`)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `conversation_id=eq.${activeConvId}` }, async (payload) => {
-        setMessages((prev) => [...prev, payload.new]);
+        ajouter(payload.new);
         if (payload.new.sender_id !== user.id) {
           await supabase.from('messages').update({ read_at: new Date().toISOString() }).eq('id', payload.new.id);
           onRead();
         }
       })
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'messages', filter: `conversation_id=eq.${activeConvId}` }, (payload) => {
-        setMessages((prev) => prev.map((m) => (m.id === payload.new.id ? payload.new : m)));
+        setMessages((prev) => prev.map((m) => (m.id === payload.new.id ? { ...m, ...payload.new } : m)));
       })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'essais', filter: `conversation_id=eq.${activeConvId}` }, (payload) => majEssai(payload.new))
       .on('broadcast', { event: 'typing' }, ({ payload }) => {
         if (payload.userId === user.id) return; // ignore ses propres notifications de saisie
         setOtherTyping(true);
@@ -139,7 +157,20 @@ export default function MessagesTab({ user, profile, onRead, pendingConvTarget, 
     channelRef.current = channel;
 
     return () => { isMounted = false; clearTimeout(typingTimeoutRef.current); supabase.removeChannel(channel); channelRef.current = null; };
-  }, [activeConvId, conversations]);
+  }, [activeConvId, !!activeConv, activeLocked]);
+
+  // Un message peut arriver deux fois : à l'envoi, puis par le temps réel
+  async function ajouter(m) {
+    let complet = m;
+    if (m.essai_id && !m.essai) { const { data } = await supabase.from('essais').select('id, quand, lieu, statut, auteur').eq('id', m.essai_id).maybeSingle(); complet = { ...m, essai: data }; }
+    setMessages((prev) => {
+      if (prev.some((x) => x.id === m.id)) return prev.map((x) => (x.id === m.id ? { ...x, ...complet } : x));
+      const provisoire = prev.findIndex((x) => x.envoi && x.content === m.content && m.sender_id === user.id);
+      return provisoire < 0 ? [...prev, complet] : prev.map((x, i) => (i === provisoire ? complet : x));
+    });
+    noterDernier(m.conversation_id, m);
+  }
+  const majEssai = (essai) => setMessages((prev) => prev.map((m) => (m.essai?.id === essai.id ? { ...m, essai: { ...m.essai, statut: essai.statut } } : m)));
 
   useEffect(() => {
     // On fait défiler la conversation, pas la page : sinon son en-tête passe sous la barre du site
@@ -151,15 +182,31 @@ export default function MessagesTab({ user, profile, onRead, pendingConvTarget, 
     if (!msgInput.trim() || !activeConvId) return;
     const content = msgInput.trim();
     setMsgInput('');
+    // Affiché tout de suite, confirmé quand la base répond
+    const provisoire = { id: `envoi-${Date.now()}`, conversation_id: activeConvId, sender_id: user.id, content, created_at: new Date().toISOString(), envoi: true };
+    setMessages((prev) => [...prev, provisoire]);
     const { data: sentMessage, error } = await supabase.from('messages').insert({
       conversation_id: activeConvId, sender_id: user.id, content,
-    }).select('id').single();
+    }).select('*').single();
     if (error) {
+      setMessages((prev) => prev.filter((m) => m.id !== provisoire.id));
       setMsgInput(content);
       showToast(/Trop de messages|Envoi impossible/.test(error.message) ? error.message : "Erreur lors de l'envoi du message.");
       return;
     }
-    // Prévient le destinataire par une notification (visible via la cloche).
+    setMessages((prev) => (prev.some((m) => m.id === sentMessage.id) ? prev.filter((m) => m.id !== provisoire.id) : prev.map((m) => (m.id === provisoire.id ? sentMessage : m))));
+    noterDernier(activeConvId, sentMessage);
+    signaler(sentMessage);
+  };
+
+  const essaiEnvoye = async (messageId) => {
+    setFormEssai(false);
+    const { data } = await supabase.from('messages').select(`*, ${ESSAI}`).eq('id', messageId).maybeSingle();
+    if (data) { ajouter(data); signaler(data); }
+  };
+
+  // Prévient le destinataire : la cloche, puis son téléphone s'il ne lit pas le message
+  const signaler = async ({ id, content }) => {
     const conv = conversations.find((c) => c.id === activeConvId);
     const recipient = conv?.participant_1 === user.id ? conv?.participant_2 : conv?.participant_1;
     if (recipient) {
@@ -175,15 +222,12 @@ export default function MessagesTab({ user, profile, onRead, pendingConvTarget, 
       fetch('/api/notify-message', {
         method: 'POST', keepalive: true,
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token}` },
-        body: JSON.stringify({ messageId: sentMessage?.id }),
+        body: JSON.stringify({ messageId: id }),
       }).catch(() => {});
     }
   };
 
   const otherOf = (conv) => (conv.participant_1 === user.id ? conv.p2 : conv.p1);
-  const activeConv = conversations.find((c) => c.id === activeConvId);
-  const activeLocked = isLockedForMe(activeConv);
-
   if (loading) return <SkeletonList count={4} />;
 
   return (
@@ -199,18 +243,21 @@ export default function MessagesTab({ user, profile, onRead, pendingConvTarget, 
               const url = avatarUrl(supabase, other?.avatar_path);
               const locked = isLockedForMe(c);
               return (
-                <div key={c.id} className="tv-card" onClick={() => setActiveConvId(c.id)} style={{ padding: 16, borderBottom: '1px solid var(--line)', cursor: 'pointer', background: activeConvId === c.id ? 'rgba(212,255,63,0.08)' : 'transparent', display: 'flex', alignItems: 'center', gap: 12 }}>
+                <button type="button" key={c.id} className="tv-card ta-conv" aria-current={activeConvId === c.id || undefined} onClick={() => setActiveConvId(c.id)}>
                   {url
                     ? <img src={url} alt="" style={{ width: 42, height: 42, borderRadius: '50%', objectFit: 'cover', flexShrink: 0, opacity: locked ? 0.5 : 1 }} />
                     : <span aria-hidden="true" style={{ width: 42, height: 42, borderRadius: '50%', flexShrink: 0, display: 'grid', placeItems: 'center', background: 'var(--surface-2)', border: '1px solid var(--line)', color: 'var(--text-2)', fontSize: 14, fontWeight: 600 }}>{(other?.nom || '?').split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase()}</span>}
-                  <div style={{ flex: 1 }}>
-                    <div style={{ fontWeight: 600, fontSize: 14, display: 'flex', alignItems: 'center', gap: 6 }}>
-                      {other?.nom}
+                  <span className="ta-conv-texte">
+                    <span className="ta-conv-nom">
+                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{other?.nom}</span>
                       {locked && <Icon name="lock" size={12} style={{ color: 'var(--muted)' }} />}
-                    </div>
-                    <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 2 }}>{c.context}</div>
-                  </div>
-                </div>
+                      {c.dernier && <time style={{ marginLeft: 'auto', flexShrink: 0, fontSize: 12, fontWeight: 400, color: 'var(--muted)' }}>{quandCourt(c.dernier.created_at)}</time>}
+                    </span>
+                    <span className="ta-conv-extrait" data-nouveau={(!locked && c.dernier && !c.dernier.read_at && c.dernier.sender_id !== user.id) || undefined}>
+                      {locked || !c.dernier ? c.context : `${c.dernier.sender_id === user.id ? 'Toi\u00a0: ' : ''}${c.dernier.content}`}
+                    </span>
+                  </span>
+                </button>
               );
             })}
           </div>
@@ -261,16 +308,16 @@ export default function MessagesTab({ user, profile, onRead, pendingConvTarget, 
                   {messages.length === 0 && <div style={{ color: 'var(--muted)', fontSize: 13, textAlign: 'center', marginTop: 20 }}>Dis bonjour pour démarrer la conversation.</div>}
                   {messages.map((m) => (
                     <div key={m.id} style={{ display: 'flex', flexDirection: 'column', alignItems: m.sender_id === user.id ? 'flex-end' : 'flex-start', maxWidth: '75%', alignSelf: m.sender_id === user.id ? 'flex-end' : 'flex-start' }}>
-                      <div style={{
-                        padding: '10px 14px', borderRadius: 12, fontSize: 14, lineHeight: 1.4,
+                      {m.essai ? <CarteEssai essai={m.essai} moi={user.id} autre={otherOf(activeConv)?.nom} supabase={supabase} onChange={majEssai} showToast={showToast} /> : <div style={{
+                        padding: '10px 14px', borderRadius: 12, fontSize: 15, lineHeight: 1.45, whiteSpace: 'pre-line', overflowWrap: 'anywhere', opacity: m.envoi ? 0.6 : 1,
                         background: m.sender_id === user.id ? 'var(--lime)' : 'var(--bg)',
                         color: m.sender_id === user.id ? 'var(--bg)' : 'var(--text)',
                         fontWeight: m.sender_id === user.id ? 600 : 400,
                         border: m.sender_id === user.id ? 'none' : '1px solid var(--line)',
-                      }}>{m.content}</div>
+                      }}>{m.content}</div>}
                       {m.sender_id === user.id ? (
                         <span style={{ fontSize: 12, color: m.read_at ? 'var(--lime)' : 'var(--muted)', marginTop: 3, marginRight: 2 }}>
-                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><Icon name={m.read_at ? 'checks' : 'check'} size={13} />{m.read_at ? 'Lu' : 'Envoyé'}</span>
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>{!m.envoi && <Icon name={m.read_at ? 'checks' : 'check'} size={13} />}{m.envoi ? 'Envoi…' : m.read_at ? 'Lu' : 'Envoyé'}</span>
                         </span>
                       ) : (
                         <ReportButton targetType="message" targetId={m.id} targetOwnerId={m.sender_id} reporterId={user.id} showToast={showToast} style={{ marginTop: 3, marginLeft: 2 }} />
@@ -284,7 +331,19 @@ export default function MessagesTab({ user, profile, onRead, pendingConvTarget, 
                     {otherOf(activeConv)?.nom} est en train d'écrire…
                   </div>
                 )}
+                {formEssai && (
+                  <FormEssai
+                    supabase={supabase} conversationId={activeConvId} showToast={showToast} onEnvoye={essaiEnvoye} onFermer={() => setFormEssai(false)}
+                    lieuParDefaut={isClub ? profile.adresse : otherOf(activeConv)?.role === 'club' ? otherOf(activeConv).adresse : ''}
+                  />
+                )}
                 <div style={{ display: 'flex', gap: 10, padding: 16, borderTop: '1px solid var(--line)' }}>
+                  {pret && !formEssai && (
+                    <button type="button" className="tv-b tv-b-secondary ta-essai-ouvrir" onClick={() => setFormEssai(true)} aria-label="Proposer un essai à l’entraînement">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5" /></svg>
+                      <span>Proposer un essai</span>
+                    </button>
+                  )}
                   <TextInput
                     value={msgInput}
                     onChange={(e) => {

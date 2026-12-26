@@ -1,61 +1,55 @@
 'use client';
-import usePlacesAutocomplete, { getGeocode, getLatLng } from 'use-places-autocomplete';
 
-export function VilleAutocomplete({ onSelect }) {
-  const {
-    ready,
-    value,
-    suggestions: { status, data },
-    setValue,
-    clearSuggestions,
-  } = usePlacesAutocomplete({
-    requestOptions: { types: ['(cities)'] },
-    debounce: 300,
-  });
+import { useEffect, useId, useRef, useState } from 'react';
+import { chercherVilles } from '@/lib/geo';
 
-  const handleSelect = async (description) => {
-    setValue(description, false);
-    clearSuggestions();
-    // Toujours transmettre la ville choisie au formulaire, même si le géocodage
-    // précis échoue ci-dessous : un repli (API française) prendra le relais ensuite.
-    try {
-      const results = await getGeocode({ address: description });
-      const { lat, lng } = await getLatLng(results[0]);
-      const pays = results[0].address_components.find((c) => c.types.includes('country'))?.long_name ?? '';
-      onSelect({ ville: description, pays, latitude: lat, longitude: lng });
-    } catch (err) {
-      onSelect({ ville: description, pays: '', latitude: null, longitude: null });
-    }
+// Champ ville avec propositions : communes françaises et suisses
+export function VilleAutocomplete({ onSelect, id, defaultValue = '', placeholder = 'Annemasse, Genève…' }) {
+  const [texte, setTexte] = useState(defaultValue);
+  const [villes, setVilles] = useState([]);
+  const [actif, setActif] = useState(0);
+  const listId = useId();
+  const choisi = useRef(defaultValue);
+
+  useEffect(() => {
+    if (texte === choisi.current || texte.trim().length < 2) { setVilles([]); return undefined; }
+    let garde = true;
+    const t = setTimeout(async () => { const r = await chercherVilles(texte); if (garde) { setVilles(r); setActif(0); } }, 180);
+    return () => { garde = false; clearTimeout(t); };
+  }, [texte]);
+
+  const choisir = (v) => {
+    choisi.current = v.nom;
+    setTexte(v.nom);
+    setVilles([]);
+    onSelect({ ville: v.nom, pays: v.pays, latitude: v.latitude, longitude: v.longitude });
+  };
+  // Ville tapée sans choisir de proposition : la première convient si le nom est complet
+  const quitter = () => setTimeout(() => {
+    setVilles([]);
+    if (texte.trim() && texte !== choisi.current) onSelect({ ville: texte.trim(), pays: '', latitude: null, longitude: null });
+  }, 150);
+
+  const touche = (e) => {
+    if (!villes.length) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); setActif((a) => (a + (e.key === 'ArrowDown' ? 1 : villes.length - 1)) % villes.length); }
+    if (e.key === 'Enter') { e.preventDefault(); choisir(villes[actif]); }
+    if (e.key === 'Escape') setVilles([]);
   };
 
   return (
-    <div style={{ position: 'relative' }}>
+    <div className="tv-ville">
       <input
-        value={value}
-        onChange={(e) => setValue(e.target.value)}
-        disabled={!ready}
-        placeholder="Rechercher une ville..."
-        autoComplete="off"
-        name="turnover-recherche-ville"
-        style={{
-          width: '100%', background: 'var(--bg)', border: '1px solid var(--line)', borderRadius: 8,
-          color: 'var(--text)', padding: '14px 16px', fontSize: 16, outline: 'none', boxSizing: 'border-box',
-          transition: 'border-color .15s ease, box-shadow .15s ease',
-        }}
-        onFocus={(e) => { e.target.style.borderColor = 'var(--lime)'; e.target.style.boxShadow = '0 0 0 3px rgba(212,255,63,0.15)'; }}
-        onBlur={(e) => { e.target.style.borderColor = 'var(--line)'; e.target.style.boxShadow = 'none'; }}
+        id={id} className="tv-input" value={texte} placeholder={placeholder} autoComplete="off" name="turnover-ville"
+        role="combobox" aria-expanded={villes.length > 0} aria-controls={listId} aria-autocomplete="list"
+        aria-activedescendant={villes.length ? `${listId}-${actif}` : undefined}
+        onChange={(e) => setTexte(e.target.value)} onKeyDown={touche} onBlur={quitter}
       />
-      {status === 'OK' && (
-        <ul style={{ position: 'absolute', top: '100%', left: 0, right: 0, marginTop: 4, background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 8, boxShadow: 'var(--shadow-pop)', zIndex: 50, listStyle: 'none', padding: 0, overflow: 'hidden' }}>
-          {data.map(({ place_id, description }) => (
-            <li
-              key={place_id}
-              onClick={() => handleSelect(description)}
-              style={{ padding: '11px 16px', cursor: 'pointer', fontSize: 14, color: 'var(--text)' }}
-              onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(212,255,63,0.08)'}
-              onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
-            >
-              {description}
+      {villes.length > 0 && (
+        <ul id={listId} role="listbox">
+          {villes.map((v, i) => (
+            <li key={`${v.nom}${v.dep}${v.latitude}`} id={`${listId}-${i}`} role="option" aria-selected={i === actif} onMouseDown={(e) => e.preventDefault()} onClick={() => choisir(v)} onMouseEnter={() => setActif(i)}>
+              {v.nom}<span>{v.pays === 'Suisse' ? `Suisse${v.dep ? ` (${v.dep})` : ''}` : v.dep}</span>
             </li>
           ))}
         </ul>

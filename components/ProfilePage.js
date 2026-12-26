@@ -12,18 +12,19 @@ import ProfileMediaGrid from '@/components/ProfileMediaGrid';
 import SearchMap from '@/components/SearchMap';
 import { geocodeAdresse } from '@/lib/geo';
 import { isHeicPath } from '@/lib/heic';
-import { nationalites } from '@/lib/nationalites';
+import { nomNationalite } from '@/lib/nationalites';
 import { SkeletonProfile } from '@/components/Skeleton';
 import { ProfileHeader } from '@/components/app/blocks';
 import { needTitle, needSub, isVisibleNeed } from '@/lib/needs';
 import BlockButton from '@/components/BlockButton';
 import { useBlocage } from '@/lib/blocage';
+import { photo } from '@/lib/images';
+import { RejoindreEquipe, SonClub, noterVisite } from '@/components/app/Equipe';
 
 // Palette partagée avec components/ui.js
 const C = { bg: 'var(--bg)', panel: 'var(--surface)', line: 'var(--line)', soft: 'var(--surface-2)', text: 'var(--text)', muted: 'var(--muted)', sub: 'var(--text-2)', lime: 'var(--lime)', ink: 'var(--on-lime)' };
 
 const initials = (name) => (name || '?').split(' ').map((w) => w[0]).filter(Boolean).slice(0, 2).join('').toUpperCase();
-const nomNationalite = (code) => nationalites.find((n) => n.code === code)?.nom || code;
 
 const STAFF_ROLES = ['sante', 'preparateur', 'entraineur', 'arbitre', 'benevole'];
 
@@ -103,7 +104,7 @@ const css = `
 }
 `;
 
-export default function ProfilePage({ targetUserId, currentUserId, onBack, onContact, showToast }) {
+export default function ProfilePage({ targetUserId, currentUserId, monRole, onBack, onContact, onOpenProfile, showToast }) {
   const supabase = createClient();
   const [profile, setProfile] = useState(null);
   const [playerListing, setPlayerListing] = useState(null);
@@ -153,6 +154,7 @@ export default function ProfilePage({ targetUserId, currentUserId, onBack, onCon
       const { data: p } = await supabase.from('profiles').select('*').eq('id', targetUserId).maybeSingle();
       setProfile(p);
       if (!p) { setLoading(false); return; }
+      if ('adresse_page' in p) noterVisite(supabase, targetUserId, currentUserId);
 
       const [{ data: gallery }, { data: posts }] = await Promise.all([
         supabase.from('gallery_items').select('*').eq('owner_id', targetUserId).order('created_at', { ascending: false }),
@@ -250,11 +252,12 @@ export default function ProfilePage({ targetUserId, currentUserId, onBack, onCon
     );
   }
 
-  const url = profile.avatar_path ? avatarUrl(supabase, profile.avatar_path) : null;
+  const url = profile.avatar_path ? avatarUrl(supabase, profile.avatar_path, 384) : null;
   const isMe = targetUserId === currentUserId;
   const isPlayer = profile.role === 'joueur';
   const isClub = profile.role === 'club';
   const isStaff = STAFF_ROLES.includes(profile.role);
+  const pret = 'adresse_page' in profile; // script SQL 20 lancé
   const age = isPlayer && playerListing ? calculAge(playerListing.date_naissance) : null;
   const clubLat = mapCoords?.lat ?? profile.latitude;
   const clubLng = mapCoords?.lng ?? profile.longitude;
@@ -317,6 +320,7 @@ export default function ProfilePage({ targetUserId, currentUserId, onBack, onCon
         meta={(
           <>
             <span>{subtitle || ROLE_LABELS[profile.role] || profile.role}</span>
+            {pret && !isClub && <SonClub userId={targetUserId} onOpenProfile={onOpenProfile} />}
             {ville && <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><Icon d={PIN} size={14} />{ville}</span>}
             {seen && (
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7, color: C.muted }}>
@@ -327,6 +331,8 @@ export default function ProfilePage({ targetUserId, currentUserId, onBack, onCon
         )}
         actions={!isMe && (
           <>
+            {pret && isClub && <a className="tv-b tv-b-secondary" href={`/c/${profile.adresse_page || targetUserId}`}>Entrer dans le vestiaire</a>}
+            {pret && isClub && <RejoindreEquipe clubId={targetUserId} moi={currentUserId} monRole={monRole} showToast={showToast} />}
             <button type="button" className="tv-b tv-b-secondary" onClick={toggleFollow}>{isFollowing ? <><Icon d={CHECK} size={14} />Abonné</> : 'Suivre'}</button>
             <button type="button" className="tv-b tv-b-primary" onClick={contact}>Contacter</button>
             <BlockButton userId={targetUserId} nom={profile.nom} />
@@ -428,8 +434,8 @@ export default function ProfilePage({ targetUserId, currentUserId, onBack, onCon
                     {featuredPhotos.map((it) => (
                       <button key={it.id} onClick={() => setTab('photos')} aria-label="Voir la photo" style={{ padding: 0, border: 'none', background: C.soft, borderRadius: 6, overflow: 'hidden', aspectRatio: '1 / 1', cursor: 'pointer', display: 'block' }}>
                         {it.media_type === 'video'
-                          ? <video src={it.url} muted playsInline style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-                          : <img src={it.url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />}
+                          ? <video src={it.url} muted playsInline preload="metadata" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                          : <img {...photo(it.url, '(max-width: 700px) 50vw, 300px')} alt="" loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />}
                       </button>
                     ))}
                   </div>

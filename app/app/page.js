@@ -6,27 +6,19 @@ import { useUser } from '@/lib/use-user';
 import { createClient } from '@/lib/supabase-client';
 import { Badge, GhostButton, Toast, ToggleSwitch } from '@/components/ui';
 import { ROLE_LABELS } from '@/lib/constants';
-import PlayersTab from '@/components/PlayersTab';
-import ClubsTab from '@/components/ClubsTab';
-import StaffTab from '@/components/StaffTab';
-import SearchTab from '@/components/SearchTab';
-import MessagesTab from '@/components/MessagesTab';
-import GalleryTab from '@/components/GalleryTab';
-import SubscriptionTab from '@/components/SubscriptionTab';
-import AdminTab from '@/components/AdminTab';
-import FavoritesTab from '@/components/FavoritesTab';
-import FeedTab from '@/components/FeedTab';
-import ProfilePage from '@/components/ProfilePage';
+import {
+  FeedTab, PlayersTab, ClubsTab, StaffTab, SearchTab, MessagesTab, ProfilePage, FavoritesTab, GalleryTab,
+  SubscriptionTab, AdminTab, AfficheTab, BlockedTab, AccountSettingsModal, precharger, prechargerLaSuite,
+} from '@/components/app/onglets';
+import { lire, garder, oublier } from '@/lib/memoire';
 import NotificationsBell from '@/components/NotificationsBell';
 import UserMenu from '@/components/UserMenu';
-import AccountSettingsModal from '@/components/AccountSettingsModal';
 import ConfirmDialog from '@/components/ConfirmDialog';
-import AfficheTab from '@/components/AfficheTab';
-import BlockedTab from '@/components/BlockedTab';
 import AppPrompts from '@/components/app/AppPrompts';
 import AppSplash from '@/components/app/AppSplash';
 import { isProfileComplete } from '@/lib/profile-completion';
 import { cleanId, saveCandidature, readCandidature, clearCandidature } from '@/lib/candidature';
+import { reprendreIntentions } from '@/lib/intentions';
 import { describeNeed, needTitle } from '@/lib/needs';
 import { useInstall, usePush, forgetDevice } from '@/lib/appareil';
 import { BlocageContext, useBlocageState } from '@/lib/blocage';
@@ -62,7 +54,7 @@ export default function AppPage() {
 }
 
 function AppPageInner() {
-  const { user, profile, loading, suspended, failed, retry } = useUser();
+  const { user, profile, loading, suspended, failed, retry, majProfil } = useUser();
   const supabase = createClient();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -124,11 +116,16 @@ function AppPageInner() {
 
   useEffect(() => {
     if (profile?.role !== 'joueur') return;
-    (async () => {
-      const { data } = await supabase.from('player_listings').select('*').eq('owner_id', user.id).maybeSingle();
+    setMyPlayerListing((l) => l || lire(user.id, 'fiche'));
+    supabase.from('player_listings').select('*').eq('owner_id', user.id).maybeSingle().then(({ data, error }) => {
+      if (error) return;
       setMyPlayerListing(data || null);
-    })();
-  }, [profile, tab]);
+      garder(user.id, 'fiche', data);
+    });
+  }, [profile?.id]);
+
+  // Une fois le premier écran affiché, les autres arrivent en arrière-plan : on change d'onglet sans attendre
+  useEffect(() => { if (profile?.role) prechargerLaSuite(profile.role); }, [profile?.role]);
 
   useEffect(() => {
     if (profile && !tabUrl && arriveeTraitee) {
@@ -152,6 +149,14 @@ function AppPageInner() {
     })().catch(() => setArriveeTraitee(true));
     // La candidature ne doit jamais empêcher d'ouvrir l'application
     setTimeout(() => setArriveeTraitee(true), 8000);
+  }, [user, profile]);
+
+  // Équipe à rejoindre ou club où l'on veut jouer, choisis avant de créer le compte
+  const intentionsLues = useRef(false);
+  useEffect(() => {
+    if (!user || !profile || intentionsLues.current || !('adresse_page' in profile)) return;
+    intentionsLues.current = true;
+    reprendreIntentions(supabase, user, profile).then((m) => { if (m) showToast(m); }).catch((err) => console.error('Reprise :', err));
   }, [user, profile]);
 
   useEffect(() => {
@@ -194,6 +199,7 @@ function AppPageInner() {
 
   const logout = async () => {
     leaving.current = true; // retour à l'accueil du site, pas à la page de connexion
+    oublier();
     await forgetDevice().catch(() => {});
     await supabase.auth.signOut();
     window.location.href = '/';
@@ -284,6 +290,14 @@ function AppPageInner() {
     router.push(`/app?tab=profil&uid=${userId}`);
   };
 
+  // Lien d'une notification : la bonne conversation, ou la bonne partie de Mon espace
+  const suivreLien = (lien) => {
+    const conv = cleanId(new URL(lien, window.location.origin).searchParams.get('conv'));
+    if (conv) { setPendingConvTarget({ conversationId: conv }); setTab('messages'); return; }
+    router.push(lien, { scroll: false });
+    window.scrollTo(0, 0);
+  };
+
   const openAffiche = (annonceId) => {
     router.push(`/app?tab=affiche&annonce=${annonceId}`);
     window.scrollTo({ top: 0, behavior: 'auto' });
@@ -360,6 +374,7 @@ function AppPageInner() {
                 type="button"
                 className="tv-tab-btn"
                 aria-current={tab === t.key ? 'page' : undefined}
+                onPointerEnter={() => precharger(t.key)}
                 onClick={() => {
                   if (t.key === 'messages' && profile.role === 'joueur' && !isProfileComplete(myPlayerListing)) {
                     showToast('Complète ton profil pour débloquer la messagerie.');
@@ -377,7 +392,7 @@ function AppPageInner() {
           })}
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <NotificationsBell user={user} onNavigate={(t) => setTab(t)} />
+          <NotificationsBell user={user} onNavigate={(t) => setTab(t)} onLien={suivreLien} />
           <UserMenu
             nom={profile.nom}
             roleLabel={ROLE_LABELS[profile.role]}
@@ -426,13 +441,13 @@ function AppPageInner() {
             </button>
           </div>
         )}
-        {tab === 'joueur' && <PlayersTab onListingChange={setMyPlayerListing} user={user} profile={profile} showToast={showToast} onContact={startConversation} onViewGallery={openGallery} />}
-        {tab === 'club' && <ClubsTab user={user} profile={profile} showToast={showToast} onContact={startConversation} onEditAccount={() => setAccountSettingsOpen(true)} onAffiche={openAffiche} />}
+        {tab === 'joueur' && <PlayersTab onListingChange={setMyPlayerListing} user={user} profile={profile} showToast={showToast} onOpenProfile={openProfile} onNavigate={setTab} />}
+        {tab === 'club' && <ClubsTab user={user} profile={profile} vue={searchParams.get('vue')} onVue={(v) => router.push(`/app?tab=club${v === 'annonces' ? '' : `&vue=${v}`}`, { scroll: false })} onProfile={majProfil} showToast={showToast} onContact={startConversation} onOpenProfile={openProfile} onEditAccount={() => setAccountSettingsOpen(true)} onAffiche={openAffiche} />}
         {tab === 'affiche' && <AfficheTab annonceId={searchParams.get('annonce')} user={user} profile={profile} showToast={showToast} onBack={() => setTab('club')} />}
         {tab === 'bloques' && <BlockedTab />}
-        {STAFF_ROLES.includes(tab) && <StaffTab role={tab} user={user} profile={profile} showToast={showToast} onContact={startConversation} />}
+        {STAFF_ROLES.includes(tab) && <StaffTab role={tab} user={user} profile={profile} showToast={showToast} onContact={startConversation} onOpenProfile={openProfile} onNavigate={setTab} />}
         {tab === 'actualites' && <FeedTab user={user} profile={profile} showToast={showToast} onContact={startConversation} onViewGallery={openGallery} onOpenProfile={openProfile} onNavigate={setTab} />}
-        {tab === 'profil' && profileUid && <ProfilePage targetUserId={profileUid} currentUserId={user.id} onBack={() => router.back()} onContact={startConversation} showToast={showToast} />}
+        {tab === 'profil' && profileUid && <ProfilePage targetUserId={profileUid} currentUserId={user.id} monRole={profile.role} onBack={() => router.back()} onContact={startConversation} onOpenProfile={openProfile} showToast={showToast} />}
         {tab === 'recherche' && <SearchTab user={user} viewerRole={profile.role} showToast={showToast} onContact={startConversation} onViewGallery={openGallery} onOpenProfile={openProfile} />}
         {tab === 'messages' && <MessagesTab user={user} profile={profile} onNavigate={setTab} onRead={refreshUnread} pendingConvTarget={pendingConvTarget} clearPendingConvTarget={() => setPendingConvTarget(null)} showToast={showToast} />}
         {tab === 'abonnement' && <SubscriptionTab user={user} showToast={showToast} />}
@@ -473,13 +488,13 @@ function AppPageInner() {
         </button>
       )}
 
-      <AccountSettingsModal
-        open={accountSettingsOpen}
+      {accountSettingsOpen && <AccountSettingsModal
+        open
         profile={profile}
         push={push}
         onClose={() => setAccountSettingsOpen(false)}
         showToast={showToast}
-      />
+      />}
 
       <ConfirmDialog
         open={confirmDeleteAccount}

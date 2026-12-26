@@ -6,6 +6,7 @@ import { PageTitle, PageSubtitle, EmptyState, Badge } from '@/components/ui';
 import ConfirmDialog from '@/components/ConfirmDialog';
 import { SkeletonList } from '@/components/Skeleton';
 import { Icon } from '@/components/icons';
+import { prevenir } from '@/lib/prevenir';
 
 const TARGET_LABELS = {
   player_listing: 'Profil joueur', staff_listing: 'Profil staff', club_need: 'Annonce club',
@@ -25,7 +26,7 @@ export default function AdminTab({ showToast }) {
     const [{ data: r }, { data: s }, { data: c }] = await Promise.all([
       supabase.from('reports').select('*, reporter:profiles!reports_reporter_id_fkey(nom), target_owner:profiles!reports_target_owner_id_fkey(nom, suspended)').order('created_at', { ascending: false }),
       supabase.from('profiles').select('*').eq('suspended', true),
-      supabase.from('profiles').select('id, nom, verified').eq('role', 'club').order('nom'),
+      supabase.from('profiles').select('*').eq('role', 'club').order('nom'),
     ]);
     setReports(r || []);
     setSuspendedProfiles(s || []);
@@ -62,6 +63,7 @@ export default function AdminTab({ showToast }) {
     const { error } = await supabase.from('profiles').update({ verified: !current }).eq('id', clubId);
     if (error) { showToast('Erreur.'); return; }
     showToast(!current ? 'Club vérifié' : 'Vérification retirée.');
+    prevenir(supabase);
     load();
   };
 
@@ -85,7 +87,12 @@ export default function AdminTab({ showToast }) {
           {clubs.map((c) => (
             <div key={c.id} style={{ background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 8, padding: '12px 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span style={{ fontSize: 14, display: 'flex', alignItems: 'center', gap: 8 }}>
-                {c.nom}
+                <span>
+                  {c.nom}
+                  <span style={{ display: 'block', fontSize: 13, color: 'var(--muted)' }}>
+                    {c.adresse}{c.siren && <>{c.adresse && ', '}<a href={`https://annuaire-entreprises.data.gouv.fr/entreprise/${c.siren}`} target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'underline', textUnderlineOffset: 3 }}>fiche officielle {c.siren}</a></>}
+                  </span>
+                </span>
                 {c.verified && <Icon name="check" size={14} strokeWidth={2.5} title="Vérifié" style={{ color: 'var(--lime)' }} />}
               </span>
               <button

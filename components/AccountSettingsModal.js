@@ -2,10 +2,42 @@
 
 import { useState, useEffect } from 'react';
 import { createClient } from '@/lib/supabase-client';
-import { Field, TextInput, PrimaryButton } from '@/components/ui';
+import { Field, TextInput, PrimaryButton, ToggleSwitch } from '@/components/ui';
 import { geocodeAdresse } from '@/lib/geo';
 
-export default function AccountSettingsModal({ open, profile, onClose, showToast }) {
+// Agit tout de suite, sans attendre « Enregistrer » : le réglage appartient à l'appareil, pas au compte
+function PushSetting({ push, showToast }) {
+  const [busy, setBusy] = useState(false);
+  if (['loading', 'unavailable'].includes(push.status)) return null;
+
+  const toggle = async () => {
+    setBusy(true);
+    try {
+      if (push.status === 'on') { await push.disable(); showToast('Notifications coupées sur cet appareil.'); }
+      else if (await push.enable()) showToast('Notifications activées sur cet appareil.');
+    } catch (err) {
+      console.error(err);
+      showToast('Le réglage n’a pas pu être changé. Réessaie.');
+    }
+    setBusy(false);
+  };
+
+  return (
+    <div className="ta-setting">
+      <div>
+        <strong>Notifications sur cet appareil</strong>
+        <span>
+          {push.status === 'install' && <>Sur iPhone et iPad, <a href="/installer">ajoute d’abord Turnover à ton écran d’accueil</a>.</>}
+          {push.status === 'denied' && 'Elles sont bloquées. Autorise Turnover dans les réglages de ton navigateur ou de ton téléphone, puis recharge la page.'}
+          {['on', 'off'].includes(push.status) && 'Quand tu reçois un message ou qu’une annonce te concerne.'}
+        </span>
+      </div>
+      {['on', 'off'].includes(push.status) && <ToggleSwitch type="button" checked={push.status === 'on'} onChange={toggle} disabled={busy} aria-label="Notifications sur cet appareil" />}
+    </div>
+  );
+}
+
+export default function AccountSettingsModal({ open, profile, push, onClose, showToast }) {
   const supabase = createClient();
   const isClub = profile?.role === 'club';
   const [nom, setNom] = useState('');
@@ -82,7 +114,7 @@ export default function AccountSettingsModal({ open, profile, onClose, showToast
       onClick={onClose}
       style={{ position: 'fixed', inset: 0, background: 'rgba(11,31,26,0.75)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 400, padding: 20 }}
     >
-      <div onClick={(e) => e.stopPropagation()} className="tv-panel" style={{ maxWidth: 420, width: '100%' }}>
+      <div onClick={(e) => e.stopPropagation()} className="tv-panel" style={{ maxWidth: 420, width: '100%', maxHeight: '100%', overflowY: 'auto' }}>
         <h3 style={{ fontSize: 16, marginBottom: 20 }}>Modifier mes informations</h3>
         <form onSubmit={handleSave}>
           {isClub ? (
@@ -107,7 +139,8 @@ export default function AccountSettingsModal({ open, profile, onClose, showToast
               <TextInput value={adresse} onChange={(e) => setAdresse(e.target.value)} required />
             </Field>
           )}
-          {hasEmailPrefs && (
+          <PushSetting push={push} showToast={showToast} />
+          {hasEmailPrefs && push.emails && (
             <fieldset className="ta-checks">
               <legend>Me prévenir par e-mail</legend>
               <label><input type="checkbox" checked={emailMessages} onChange={(e) => setEmailMessages(e.target.checked)} />Quand je reçois un message</label>

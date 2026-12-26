@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { createClient } from '@/lib/supabase-client';
 import { EmptyState, TextInput, PrimaryButton } from '@/components/ui';
 import { avatarUrl } from '@/components/AvatarUpload';
@@ -9,12 +9,15 @@ import ReportButton from '@/components/ReportButton';
 import { SkeletonList } from '@/components/Skeleton';
 import { PhotoEmpty } from '@/components/app/blocks';
 import { Icon } from '@/components/icons';
+import BlockButton from '@/components/BlockButton';
+import { useBlocage } from '@/lib/blocage';
 
-export default function MessagesTab({ user, profile, setUnreadCount, pendingConvTarget, clearPendingConvTarget, showToast, onNavigate }) {
+export default function MessagesTab({ user, profile, onRead, pendingConvTarget, clearPendingConvTarget, showToast, onNavigate }) {
   const supabase = createClient();
   const isClub = profile?.role === 'club';
   const { isActive } = useSubscription(isClub ? user.id : null);
-  const [conversations, setConversations] = useState([]);
+  const { hidden } = useBlocage();
+  const [allConversations, setConversations] = useState([]);
   const [activeConvId, setActiveConvId] = useState(null);
   const [messages, setMessages] = useState([]);
   const [msgInput, setMsgInput] = useState('');
@@ -25,6 +28,12 @@ export default function MessagesTab({ user, profile, setUnreadCount, pendingConv
   const channelRef = useRef(null);
   const typingTimeoutRef = useRef(null);
   const lastTypingSentRef = useRef(0);
+
+  // Les conversations avec un membre bloqué disparaissent des deux côtés ; elles reviennent au déblocage
+  const conversations = useMemo(
+    () => allConversations.filter((c) => !hidden.has(c.participant_1) && !hidden.has(c.participant_2)),
+    [allConversations, hidden],
+  );
 
   const loadConversations = async () => {
     setLoading(true);
@@ -104,6 +113,7 @@ export default function MessagesTab({ user, profile, setUnreadCount, pendingConv
         .eq('conversation_id', activeConvId)
         .neq('sender_id', user.id)
         .is('read_at', null);
+      onRead();
     })();
 
     setOtherTyping(false);
@@ -113,6 +123,7 @@ export default function MessagesTab({ user, profile, setUnreadCount, pendingConv
         setMessages((prev) => [...prev, payload.new]);
         if (payload.new.sender_id !== user.id) {
           await supabase.from('messages').update({ read_at: new Date().toISOString() }).eq('id', payload.new.id);
+          onRead();
         }
       })
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'messages', filter: `conversation_id=eq.${activeConvId}` }, (payload) => {
@@ -131,7 +142,9 @@ export default function MessagesTab({ user, profile, setUnreadCount, pendingConv
   }, [activeConvId, conversations]);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+    // On fait défiler la conversation, pas la page : sinon son en-tête passe sous la barre du site
+    const box = bottomRef.current?.parentElement;
+    box?.scrollTo({ top: box.scrollHeight, behavior: 'smooth' });
   }, [messages]);
 
   const sendMessage = async () => {
@@ -143,7 +156,7 @@ export default function MessagesTab({ user, profile, setUnreadCount, pendingConv
     }).select('id').single();
     if (error) {
       setMsgInput(content);
-      showToast(error.message?.includes('Trop de messages') ? error.message : "Erreur lors de l'envoi du message.");
+      showToast(/Trop de messages|Envoi impossible/.test(error.message) ? error.message : "Erreur lors de l'envoi du message.");
       return;
     }
     // Prévient le destinataire par une notification (visible via la cloche).
@@ -242,6 +255,7 @@ export default function MessagesTab({ user, profile, setUnreadCount, pendingConv
                     <div style={{ fontWeight: 600 }}>{otherOf(activeConv)?.nom}</div>
                     <div style={{ fontSize: 12, color: 'var(--muted)' }}>{activeConv.context}</div>
                   </div>
+                  <BlockButton userId={otherOf(activeConv)?.id} nom={otherOf(activeConv)?.nom} onBlocked={() => setActiveConvId(null)} style={{ marginLeft: 'auto' }} />
                 </div>
                 <div style={{ flex: 1, padding: 16, overflowY: 'auto', minHeight: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
                   {messages.length === 0 && <div style={{ color: 'var(--muted)', fontSize: 13, textAlign: 'center', marginTop: 20 }}>Dis bonjour pour démarrer la conversation.</div>}

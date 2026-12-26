@@ -1,18 +1,18 @@
 import { supaGet } from '@/lib/publicPage';
+import { SITE_URL } from '@/lib/site';
 
 // Régénéré au plus toutes les heures : assez frais pour Google, sans solliciter Supabase à chaque visite
 export const revalidate = 3600;
 
-const BASE_URL = 'https://turnover-sport.fr';
-
 export default async function sitemap() {
   const now = new Date();
   const staticPages = [
-    { url: `${BASE_URL}/`, lastModified: now, changeFrequency: 'daily', priority: 1 },
-    { url: `${BASE_URL}/inscription`, changeFrequency: 'monthly', priority: 0.7 },
-    { url: `${BASE_URL}/mentions-legales`, changeFrequency: 'yearly', priority: 0.2 },
-    { url: `${BASE_URL}/cgu`, changeFrequency: 'yearly', priority: 0.2 },
-    { url: `${BASE_URL}/confidentialite`, changeFrequency: 'yearly', priority: 0.2 },
+    { url: `${SITE_URL}/`, lastModified: now, changeFrequency: 'daily', priority: 1 },
+    { url: `${SITE_URL}/inscription`, changeFrequency: 'monthly', priority: 0.7 },
+    { url: `${SITE_URL}/installer`, changeFrequency: 'yearly', priority: 0.3 },
+    { url: `${SITE_URL}/mentions-legales`, changeFrequency: 'yearly', priority: 0.2 },
+    { url: `${SITE_URL}/cgu`, changeFrequency: 'yearly', priority: 0.2 },
+    { url: `${SITE_URL}/confidentialite`, changeFrequency: 'yearly', priority: 0.2 },
   ];
 
   const [players, clubs, needs] = await Promise.all([
@@ -26,7 +26,7 @@ export default async function sitemap() {
   for (const n of needs || []) if (!lastNeed[n.owner_id]) lastNeed[n.owner_id] = n.created_at;
 
   const clubPages = (clubs || []).map((c) => ({
-    url: `${BASE_URL}/c/${c.id}`,
+    url: `${SITE_URL}/c/${c.id}`,
     ...(lastNeed[c.id] && { lastModified: new Date(lastNeed[c.id]) }),
     changeFrequency: 'weekly',
     // Les clubs qui recrutent passent devant
@@ -34,7 +34,7 @@ export default async function sitemap() {
   }));
 
   const playerPages = (players || []).map((p) => ({
-    url: `${BASE_URL}/j/${p.id}`,
+    url: `${SITE_URL}/j/${p.id}`,
     changeFrequency: 'weekly',
     priority: 0.6,
   }));

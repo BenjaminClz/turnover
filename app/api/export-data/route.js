@@ -13,7 +13,7 @@ export async function GET(request) {
     const userId = authData.user.id;
     const userEmail = authData.user.email;
 
-    const [profile, playerListings, clubNeeds, staffListings, playerSearches, messages, conversations, recommendationsReceived, recommendationsWritten, favorites, privateData] = await Promise.all([
+    const [profile, playerListings, clubNeeds, staffListings, playerSearches, messages, conversations, recommendationsReceived, recommendationsWritten, favorites, privateData, devices, blocked] = await Promise.all([
       supabaseAdmin.from('profiles').select('*').eq('id', userId).maybeSingle(),
       supabaseAdmin.from('player_listings').select('*').eq('owner_id', userId),
       supabaseAdmin.from('club_needs').select('*').eq('owner_id', userId),
@@ -25,6 +25,8 @@ export async function GET(request) {
       supabaseAdmin.from('recommendations').select('*').eq('author_id', userId),
       supabaseAdmin.from('favorites').select('*').eq('owner_id', userId),
       supabaseAdmin.from('profils_prives').select('*').eq('id', userId).maybeSingle(),
+      supabaseAdmin.from('appareils').select('created_at').eq('user_id', userId),
+      supabaseAdmin.from('blocages').select('bloque, created_at').eq('bloqueur', userId),
     ]);
 
     const exportData = {
@@ -41,6 +43,8 @@ export async function GET(request) {
       recommandations_recues: recommendationsReceived.data,
       recommandations_ecrites: recommendationsWritten.data,
       favoris: favorites.data,
+      appareils_avec_notifications: devices.data,
+      membres_bloques: blocked.data,
     };
 
     return new Response(JSON.stringify(exportData, null, 2), {

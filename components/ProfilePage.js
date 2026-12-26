@@ -15,7 +15,9 @@ import { isHeicPath } from '@/lib/heic';
 import { nationalites } from '@/lib/nationalites';
 import { SkeletonProfile } from '@/components/Skeleton';
 import { ProfileHeader } from '@/components/app/blocks';
-import { needTitle, needSub } from '@/lib/needs';
+import { needTitle, needSub, isVisibleNeed } from '@/lib/needs';
+import BlockButton from '@/components/BlockButton';
+import { useBlocage } from '@/lib/blocage';
 
 // Palette partagée avec components/ui.js
 const C = { bg: 'var(--bg)', panel: 'var(--surface)', line: 'var(--line)', soft: 'var(--surface-2)', text: 'var(--text)', muted: 'var(--muted)', sub: 'var(--text-2)', lime: 'var(--lime)', ink: 'var(--on-lime)' };
@@ -107,6 +109,7 @@ export default function ProfilePage({ targetUserId, currentUserId, onBack, onCon
   const [playerListing, setPlayerListing] = useState(null);
   const [staffListing, setStaffListing] = useState(null);
   const [needs, setNeeds] = useState([]);
+  const { hidden, mine, unblock } = useBlocage();
   const [galleryItems, setGalleryItems] = useState([]);
   const [recentPosts, setRecentPosts] = useState([]);
   const [recommendations, setRecommendations] = useState([]);
@@ -167,7 +170,7 @@ export default function ProfilePage({ targetUserId, currentUserId, onBack, onCon
         setRecommendations(recos || []);
       } else if (p.role === 'club') {
         const { data: n } = await supabase.from('club_needs').select('*').eq('owner_id', targetUserId).order('created_at', { ascending: false });
-        setNeeds(n || []);
+        setNeeds((n || []).filter(isVisibleNeed));
       } else if (STAFF_ROLES.includes(p.role)) {
         const { data: sl } = await supabase.from('staff_listings').select('*').eq('owner_id', targetUserId).maybeSingle();
         setStaffListing(sl);
@@ -232,6 +235,20 @@ export default function ProfilePage({ targetUserId, currentUserId, onBack, onCon
 
   if (loading) return <SkeletonProfile />;
   if (!profile) return <div style={{ color: C.muted, textAlign: 'center', padding: 60 }}>Profil introuvable.</div>;
+
+  if (hidden.has(targetUserId)) {
+    const parMoi = mine.some((b) => b.bloque === targetUserId);
+    return (
+      <div className="ta-narrow">
+        <h1 className="tv-page-title">{parMoi ? `Tu as bloqué ${profile.nom}` : 'Profil indisponible'}</h1>
+        <p className="ta-lead">{parMoi ? 'Vous ne pouvez ni vous écrire, ni voir vos profils et vos publications.' : 'Ce profil n’est plus visible pour toi.'}</p>
+        <div className="ta-actions">
+          {parMoi && <button type="button" className="tv-b tv-b-primary" onClick={() => unblock(targetUserId, profile.nom)}>Débloquer</button>}
+          <button type="button" className="tv-b tv-b-secondary" onClick={onBack}>Retour</button>
+        </div>
+      </div>
+    );
+  }
 
   const url = profile.avatar_path ? avatarUrl(supabase, profile.avatar_path) : null;
   const isMe = targetUserId === currentUserId;
@@ -312,6 +329,7 @@ export default function ProfilePage({ targetUserId, currentUserId, onBack, onCon
           <>
             <button type="button" className="tv-b tv-b-secondary" onClick={toggleFollow}>{isFollowing ? <><Icon d={CHECK} size={14} />Abonné</> : 'Suivre'}</button>
             <button type="button" className="tv-b tv-b-primary" onClick={contact}>Contacter</button>
+            <BlockButton userId={targetUserId} nom={profile.nom} />
           </>
         )}
       />
@@ -502,7 +520,7 @@ export default function ProfilePage({ targetUserId, currentUserId, onBack, onCon
                   {followList.type === 'followers' ? 'Aucun abonné pour le moment.' : 'Ne suit personne pour le moment.'}
                 </div>
               ) : (
-                followList.users.map((u) => {
+                followList.users.filter((u) => !hidden.has(u.id)).map((u) => {
                   const avatarSrc = u.avatar_path ? avatarUrl(supabase, u.avatar_path) : null;
                   return (
                     <button

@@ -4,6 +4,7 @@ import { PitchGround } from '@/components/site/Pitch';
 import Photo from '@/components/Photo';
 import { ProfileExample, AdExample } from '@/components/site/Examples';
 import { buildPitch } from '@/lib/pitch';
+import { SITE_URL } from '@/lib/site';
 import { supaGet } from '@/lib/publicPage';
 import { needTitle, needSub } from '@/lib/needs';
 
@@ -24,14 +25,12 @@ const WIDE = { ...buildPitch({ width: 1440, height: 860, eye: [14, -24, 25], tar
 const TALL = { ...buildPitch({ width: 390, height: 372, eye: [0, -20, 40], target: [0, 47, 0], focal: 424, ox: 0.5, oy: 0.55 }), k: 5 };
 const onlyPlayers = ({ width, height, k, players }) => ({ width, height, k, players });
 
-// On n'affiche les annonces en ligne que s'il y en a assez de récentes :
-// une liste vide ou périmée donnerait l'impression d'un site abandonné.
+// On n'affiche les annonces en ligne que s'il y en a assez : une liste vide donnerait
+// l'impression d'un site abandonné. La base ne renvoie que les annonces confirmées par leur club.
 const MIN_LIVE = 3;
-const MAX_AGE_DAYS = 120;
 
 async function fetchLive() {
-  const since = new Date(Date.now() - MAX_AGE_DAYS * 864e5).toISOString().slice(0, 10);
-  const rows = await supaGet(`public_club_needs?select=id,owner_id,club,besoin_type,sport,poste,niveau,ville,urgence,specialite,type_mission,created_at&created_at=gte.${since}&order=created_at.desc&limit=6`);
+  const rows = await supaGet(`public_club_needs?select=id,owner_id,club,besoin_type,sport,poste,niveau,ville,urgence,specialite,type_mission,created_at&order=created_at.desc&limit=6`);
   return rows && rows.length >= MIN_LIVE ? rows : [];
 }
 
@@ -58,7 +57,7 @@ export default async function HomePage() {
   const jsonLd = {
     '@context': 'https://schema.org',
     '@graph': [
-      { '@type': 'WebSite', name: 'Turnover', url: 'https://turnover-sport.fr', inLanguage: 'fr-FR', description: DESCRIPTION },
+      { '@type': 'WebSite', name: 'Turnover', url: SITE_URL, inLanguage: 'fr-FR', description: DESCRIPTION },
       { '@type': 'FAQPage', mainEntity: FAQ.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) },
     ],
   };

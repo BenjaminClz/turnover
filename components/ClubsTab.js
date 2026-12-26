@@ -13,7 +13,8 @@ import { useSubscription } from '@/lib/use-subscription';
 import { SkeletonList } from '@/components/Skeleton';
 import { Icon } from '@/components/icons';
 import { ProfileHeader } from '@/components/app/blocks';
-import { needTitle, needSub } from '@/lib/needs';
+import { needTitle, needSub, needStatus, isVisibleNeed, hideDate } from '@/lib/needs';
+import { useBlocage } from '@/lib/blocage';
 
 const BESOIN_TYPES = [
   { value: 'joueur', label: 'Un joueur', icon: 'ball' },
@@ -30,10 +31,12 @@ const emptyForm = {
 };
 
 const DELETE_UNDO_DELAY_MS = 5000;
+const jour = (date) => new Date(date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' });
 
-export default function ClubsTab({ user, profile, showToast, onContact, onEditAccount }) {
+export default function ClubsTab({ user, profile, showToast, onContact, onEditAccount, onAffiche }) {
   const supabase = createClient();
   const { isActive, loading: subLoading } = useSubscription(user.id);
+  const { hidden } = useBlocage();
   const [needs, setNeeds] = useState([]);
   const [myListings, setMyListings] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -126,11 +129,13 @@ export default function ClubsTab({ user, profile, showToast, onContact, onEditAc
     };
 
     if (editingId) {
-      const { error } = await supabase.from('club_needs').update(payload).eq('id', editingId);
+      // Modifier une annonce, c'est aussi confirmer qu'elle est d'actualité
+      const dated = 'confirmee_le' in form ? { ...payload, confirmee_le: new Date().toISOString() } : payload;
+      const { error } = await supabase.from('club_needs').update(dated).eq('id', editingId);
       if (error) { showToast('Erreur lors de la mise à jour.'); return; }
       showToast('Besoin mis à jour');
     } else {
-      const { error } = await supabase.from('club_needs').insert(payload);
+      const { data: created, error } = await supabase.from('club_needs').insert(payload).select('id').single();
       if (error) { showToast('Erreur lors de la publication.'); return; }
       showToast('Besoin publié');
 
@@ -159,9 +164,23 @@ export default function ClubsTab({ user, profile, showToast, onContact, onEditAc
         if (notifRows.length > 0) {
           await supabase.from('notifications').insert(notifRows);
         }
+        // Et sur le téléphone de ceux qui ont activé les notifications
+        const { data: { session } } = await supabase.auth.getSession();
+        fetch('/api/notify-annonce', {
+          method: 'POST', keepalive: true,
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token}` },
+          body: JSON.stringify({ needId: created.id }),
+        }).catch(() => {});
       }
     }
     cancelForm();
+    load();
+  };
+
+  const confirmNeed = async (id) => {
+    const { error } = await supabase.from('club_needs').update({ confirmee_le: new Date().toISOString() }).eq('id', id);
+    if (error) { showToast('Annonce non confirmée. Réessaie.'); return; }
+    showToast('Annonce confirmée. Elle reste en ligne.');
     load();
   };
 
@@ -268,7 +287,7 @@ export default function ClubsTab({ user, profile, showToast, onContact, onEditAc
     return '';
   };
 
-  const othersNeeds = needs.filter((n) => n.owner_id !== user.id);
+  const othersNeeds = needs.filter((n) => n.owner_id !== user.id && isVisibleNeed(n) && !hidden.has(n.owner_id));
 
   const InfoRow = ({ label, value }) => value ? (
     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 14, padding: '10px 0', borderBottom: '1px solid var(--line-soft)' }}>
@@ -320,16 +339,30 @@ export default function ClubsTab({ user, profile, showToast, onContact, onEditAc
                   {renderForm(listing.besoin_type)}
                 </div>
               ) : (
-                <div key={listing.id} className="tv-panel" style={{ borderLeft: '3px solid var(--lime)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 14 }}>
+                <div key={listing.id} className="tv-panel ta-ad" data-status={needStatus(listing)}>
                   <div>
                     <div style={{ fontWeight: 600, fontSize: 18, letterSpacing: '-0.015em', marginBottom: 4 }}>{needTitle(listing)}</div>
                     <div style={{ fontSize: 14, color: 'var(--muted)' }}>{[needSub(listing), listing.ville].filter(Boolean).join(', ')}</div>
                     {listing.remuneration && <div style={{ fontSize: 13, color: 'var(--lime)', marginTop: 4, display: 'flex', alignItems: 'center', gap: 6 }}><Icon name="banknote" size={14} />{listing.remuneration}</div>}
                   </div>
-                  <div style={{ display: 'flex', gap: 10 }}>
+                  <div className="ta-ad-actions">
+                    {needStatus(listing) !== 'masquee' && <button className="tv-b tv-b-secondary" onClick={() => onAffiche(listing.id)} aria-label="Créer l’affiche de cette annonce">Affiche</button>}
                     <button className="tv-b tv-b-secondary" onClick={() => startEditing(listing)}>Modifier</button>
                     <button className="tv-b tv-b-secondary" onClick={() => requestDelete(listing.id)}>Supprimer</button>
                   </div>
+                  {needStatus(listing) !== 'active' && (
+                    <div className="ta-ad-check">
+                      <p>
+                        <strong>{needStatus(listing) === 'masquee' ? 'Cette annonce est masquée' : 'Toujours d’actualité ?'}</strong>
+                        <span>
+                          {needStatus(listing) === 'masquee'
+                            ? `Les joueurs ne la voient plus depuis le ${jour(hideDate(listing))}, faute de confirmation.`
+                            : `Tu l’as publiée le ${jour(listing.created_at)}. Sans réponse, elle sera masquée le ${jour(hideDate(listing))}.`}
+                        </span>
+                      </p>
+                      <button className="tv-b tv-b-primary" onClick={() => confirmNeed(listing.id)}>{needStatus(listing) === 'masquee' ? 'La remettre en ligne' : 'Oui, la garder'}</button>
+                    </div>
+                  )}
                 </div>
               )
             ))}

@@ -269,3 +269,17 @@ body:has(.tv-msg-fab) .ts-cookie { right: 96px; }
 .ts-cible { display: grid; gap: 3px; margin: 0 0 28px; padding: 14px 16px; border-left: 3px solid var(--lime); background: var(--surface); font-size: 15px; line-height: 1.45; }
 .ts-cible strong { color: var(--text); }
 .ts-cible span { color: var(--muted); font-size: 14px; }
+
+/* Page « Installer Turnover » */
+.ts-install-page { padding-top: clamp(48px, 8vw, 96px); padding-bottom: clamp(72px, 10vw, 128px); }
+.ts-install-page h1 { max-width: 16ch; font-family: 'Archivo', sans-serif; font-stretch: 116%; font-weight: 640; font-size: clamp(2.3rem, 5vw, 4.6rem); line-height: 1; letter-spacing: -0.038em; text-wrap: balance; }
+.ts-install-page > p { max-width: 52ch; margin-top: 22px; font-size: 18px; line-height: 1.6; color: var(--text-2); }
+.ts-install-now { margin-top: 32px; font-size: 16px; }
+.ts-install-now a { color: var(--text); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.ts-install-guides { display: grid; gap: 40px 56px; margin-top: clamp(48px, 6vw, 72px); }
+.ts-install-guides section { border-top: 1px solid var(--line); padding-top: 22px; }
+.ts-install-guides h2 { font-family: 'Archivo', sans-serif; font-stretch: 112%; font-weight: 620; font-size: 21px; letter-spacing: -0.026em; }
+.ts-install-guides ol { margin-top: 16px; padding-left: 22px; display: grid; gap: 12px; font-size: 16px; line-height: 1.55; color: var(--text-2); }
+.ts-install-guides li::marker { color: var(--muted); font-weight: 600; }
+.ts-install-guides b { color: var(--text); font-weight: 600; }
+@media (min-width: 900px) { .ts-install-guides { grid-template-columns: repeat(3, 1fr); } }

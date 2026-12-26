@@ -5,7 +5,7 @@ import { Badge } from '@/components/ui';
 
 const initials = (name) => (name || '?').split(' ').map((w) => w[0]).filter(Boolean).slice(0, 2).join('').toUpperCase();
 
-export default function UserMenu({ nom, roleLabel, showSubscription, onSubscription, onEditAccount, onExport, onDeleteRequest, onLogout }) {
+export default function UserMenu({ nom, roleLabel, showSubscription, onSubscription, onEditAccount, onInstall, onBlocked, onExport, onDeleteRequest, onLogout }) {
   const [open, setOpen] = useState(false);
   const wrapRef = useRef(null);
 
@@ -63,6 +63,28 @@ export default function UserMenu({ nom, roleLabel, showSubscription, onSubscript
             >
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="1" y="4" width="22" height="16" rx="2" /><line x1="1" y1="10" x2="23" y2="10" /></svg>
               Abonnement
+            </button>
+          )}
+          {onInstall && (
+            <button
+              onClick={() => { setOpen(false); onInstall(); }}
+              onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(212,255,63,0.06)'}
+              onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
+              style={menuItemStyle}
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="6" y="2" width="12" height="20" rx="2" /><path d="M12 7v7" /><polyline points="9 11 12 14 15 11" /></svg>
+              Installer Turnover
+            </button>
+          )}
+          {onBlocked && (
+            <button
+              onClick={() => { setOpen(false); onBlocked(); }}
+              onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(212,255,63,0.06)'}
+              onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
+              style={menuItemStyle}
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9" /><path d="M5.7 5.7l12.6 12.6" /></svg>
+              Membres bloqués
             </button>
           )}
           <button

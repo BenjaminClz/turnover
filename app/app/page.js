@@ -21,10 +21,17 @@ import NotificationsBell from '@/components/NotificationsBell';
 import UserMenu from '@/components/UserMenu';
 import AccountSettingsModal from '@/components/AccountSettingsModal';
 import ConfirmDialog from '@/components/ConfirmDialog';
+import AfficheTab from '@/components/AfficheTab';
+import BlockedTab from '@/components/BlockedTab';
+import AppPrompts from '@/components/app/AppPrompts';
 import AppSplash from '@/components/app/AppSplash';
 import { isProfileComplete } from '@/lib/profile-completion';
 import { cleanId, saveCandidature, readCandidature, clearCandidature } from '@/lib/candidature';
 import { describeNeed, needTitle } from '@/lib/needs';
+import { useInstall, usePush, forgetDevice } from '@/lib/appareil';
+import { BlocageContext, useBlocageState } from '@/lib/blocage';
+import { useSubscription } from '@/lib/use-subscription';
+import { useUnread } from '@/lib/use-unread';
 import { Icon } from '@/components/icons';
 
 const ROLE_HOME_TAB = {
@@ -39,6 +46,7 @@ const TAB_TITLES = {
   entraineur: 'Mon profil', arbitre: 'Mon profil', benevole: 'Mon profil',
   recherche: 'Rechercher', messages: 'Messages', favoris: 'Favoris', abonnement: 'Abonnement',
   actualites: 'Actualités', admin: 'Admin', galerie: 'Galerie', profil: 'Profil',
+  affiche: 'Affiche', bloques: 'Membres bloqués',
 };
 
 const TAB_ICONS = {
@@ -73,7 +81,6 @@ function AppPageInner() {
 
   const [toast, setToast] = useState(null);
   const [viewingGallery, setViewingGallery] = useState(null);
-  const [unreadCount, setUnreadCount] = useState(0);
   const [pendingConvTarget, setPendingConvTarget] = useState(null);
   const [myPlayerListing, setMyPlayerListing] = useState(null);
   const [confirmDeleteAccount, setConfirmDeleteAccount] = useState(false);
@@ -92,9 +99,19 @@ function AppPageInner() {
   // Sans onglet dans l'adresse : le fil, dès qu'on sait qu'aucune candidature n'est à reprendre
   const tab = tabUrl || (arriveeTraitee ? 'actualites' : null);
   const arriveeLue = useRef(false);
+  const leaving = useRef(false);
+
+  const showToast = (msg) => { setToast(msg); setTimeout(() => setToast(null), 2800); };
+
+  const install = useInstall();
+  const push = usePush(user);
+  const blocage = useBlocageState(user, showToast);
+  const { isActive } = useSubscription(profile?.role === 'club' ? user?.id : null);
+  const { count: unreadCount, refresh: refreshUnread } = useUnread({ user, role: profile?.role, isActive, hidden: blocage.hidden });
+  useEffect(() => { refreshUnread(); }, [tab]);
 
   useEffect(() => {
-    if (!loading && !user && !suspended) {
+    if (!loading && !user && !suspended && !leaving.current) {
       const { pathname, search } = window.location;
       window.location.href = arrivee.contact || arrivee.conv || arrivee.uid ? `/connexion?suite=${encodeURIComponent(pathname + search)}` : '/connexion';
     }
@@ -175,9 +192,9 @@ function AppPageInner() {
     return () => document.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  const showToast = (msg) => { setToast(msg); setTimeout(() => setToast(null), 2800); };
-
   const logout = async () => {
+    leaving.current = true; // retour à l'accueil du site, pas à la page de connexion
+    await forgetDevice().catch(() => {});
     await supabase.auth.signOut();
     window.location.href = '/';
   };
@@ -255,7 +272,7 @@ function AppPageInner() {
     if (!existing) {
       const { data: created, error } = await supabase
         .from('conversations').insert({ participant_1: p1, participant_2: p2, context: contextLabel, club_need_id: clubNeedId }).select('id').single();
-      if (error) { showToast(error.message?.includes('Trop de nouvelles conversations') ? error.message : "Impossible d'ouvrir la conversation."); return false; }
+      if (error) { showToast(/Trop de nouvelles conversations|Envoi impossible/.test(error.message) ? error.message : "Impossible d'ouvrir la conversation."); return false; }
       existing = created;
     }
     setPendingConvTarget({ conversationId: existing.id, otherName, brouillon });
@@ -265,6 +282,11 @@ function AppPageInner() {
 
   const openProfile = (userId) => {
     router.push(`/app?tab=profil&uid=${userId}`);
+  };
+
+  const openAffiche = (annonceId) => {
+    router.push(`/app?tab=affiche&annonce=${annonceId}`);
+    window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
   const openGallery = (userId, ownerName) => {
@@ -319,6 +341,7 @@ function AppPageInner() {
       ];
 
   return (
+    <BlocageContext.Provider value={blocage}>
     <div className="ta-app" style={{ minHeight: '100vh', color: 'var(--text)' }}>
       <nav className="ta-nav" aria-label="Navigation principale">
         <div className="ts-wrap tv-navbar">
@@ -361,6 +384,8 @@ function AppPageInner() {
             showSubscription={profile.role === 'club'}
             onSubscription={() => setTab('abonnement')}
             onEditAccount={() => setAccountSettingsOpen(true)}
+            onBlocked={blocage.available ? () => setTab('bloques') : null}
+            onInstall={install.ready && !install.installed ? async () => { if (install.canPrompt) await install.install(); else window.location.href = '/installer'; } : null}
             onExport={exportMyData}
             onDeleteRequest={() => setConfirmDeleteAccount(true)}
             onLogout={logout}
@@ -388,6 +413,10 @@ function AppPageInner() {
         </div>
       )}
 
+      {!candidature && ['actualites', 'messages'].includes(tab) && (
+        <AppPrompts role={profile.role} push={push} install={install} showToast={showToast} />
+      )}
+
       <main key={tab} className="tv-fade-in tv-main">
         {profile.role === 'joueur' && myPlayerListing && myPlayerListing.published !== true && !['joueur', 'actualites', 'recherche', 'profil'].includes(tab) && (
           <div style={{ background: 'rgba(255,107,107,0.08)', border: '1.5px solid var(--danger)', borderRadius: 12, padding: '16px 20px', marginBottom: 28, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
@@ -398,12 +427,14 @@ function AppPageInner() {
           </div>
         )}
         {tab === 'joueur' && <PlayersTab onListingChange={setMyPlayerListing} user={user} profile={profile} showToast={showToast} onContact={startConversation} onViewGallery={openGallery} />}
-        {tab === 'club' && <ClubsTab user={user} profile={profile} showToast={showToast} onContact={startConversation} onEditAccount={() => setAccountSettingsOpen(true)} />}
+        {tab === 'club' && <ClubsTab user={user} profile={profile} showToast={showToast} onContact={startConversation} onEditAccount={() => setAccountSettingsOpen(true)} onAffiche={openAffiche} />}
+        {tab === 'affiche' && <AfficheTab annonceId={searchParams.get('annonce')} user={user} profile={profile} showToast={showToast} onBack={() => setTab('club')} />}
+        {tab === 'bloques' && <BlockedTab />}
         {STAFF_ROLES.includes(tab) && <StaffTab role={tab} user={user} profile={profile} showToast={showToast} onContact={startConversation} />}
         {tab === 'actualites' && <FeedTab user={user} profile={profile} showToast={showToast} onContact={startConversation} onViewGallery={openGallery} onOpenProfile={openProfile} onNavigate={setTab} />}
         {tab === 'profil' && profileUid && <ProfilePage targetUserId={profileUid} currentUserId={user.id} onBack={() => router.back()} onContact={startConversation} showToast={showToast} />}
         {tab === 'recherche' && <SearchTab user={user} viewerRole={profile.role} showToast={showToast} onContact={startConversation} onViewGallery={openGallery} onOpenProfile={openProfile} />}
-        {tab === 'messages' && <MessagesTab user={user} profile={profile} onNavigate={setTab} setUnreadCount={setUnreadCount} pendingConvTarget={pendingConvTarget} clearPendingConvTarget={() => setPendingConvTarget(null)} showToast={showToast} />}
+        {tab === 'messages' && <MessagesTab user={user} profile={profile} onNavigate={setTab} onRead={refreshUnread} pendingConvTarget={pendingConvTarget} clearPendingConvTarget={() => setPendingConvTarget(null)} showToast={showToast} />}
         {tab === 'abonnement' && <SubscriptionTab user={user} showToast={showToast} />}
         {tab === 'favoris' && <FavoritesTab user={user} onNavigate={setTab} onContact={startConversation} onViewGallery={openGallery} />}
         {tab === 'admin' && profile.is_admin && <AdminTab showToast={showToast} />}
@@ -445,6 +476,7 @@ function AppPageInner() {
       <AccountSettingsModal
         open={accountSettingsOpen}
         profile={profile}
+        push={push}
         onClose={() => setAccountSettingsOpen(false)}
         showToast={showToast}
       />
@@ -460,5 +492,6 @@ function AppPageInner() {
 
       <Toast message={toast} />
     </div>
+    </BlocageContext.Provider>
   );
 }

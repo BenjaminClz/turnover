@@ -24,6 +24,8 @@ export default function Confidentialite() {
             <li>Profil joueur : date de naissance, taille, poids, ville, nationalité, historique de clubs, statistiques sportives déclaratives</li>
             <li>Contenu publié : photos de profil, galerie, messages échangés avec d'autres utilisateurs</li>
             <li>Données de connexion : date de dernière activité</li>
+            <li>Si vous activez les notifications : l'adresse technique de votre appareil, effacée quand vous les coupez ou vous déconnectez</li>
+            <li>La liste des membres que vous avez bloqués, visible de vous seul</li>
             <li>Données de paiement (clubs abonnés) : traitées exclusivement par notre prestataire Stripe, jamais stockées sur nos serveurs</li>
           </ul>
         </Section>
@@ -33,7 +35,7 @@ export default function Confidentialite() {
           <ul style={{ marginTop: 8, paddingLeft: 20 }}>
             <li>Permettre la mise en relation entre joueurs et clubs</li>
             <li>Afficher les profils publics et faciliter la recherche</li>
-            <li>Envoyer des notifications par email (message reçu, offres correspondant à un profil), que vous pouvez désactiver à tout moment</li>
+            <li>Envoyer des notifications sur votre appareil ou par email (message reçu, offres correspondant à un profil), que vous pouvez désactiver à tout moment</li>
             <li>Gérer les abonnements payants des clubs</li>
             <li>Assurer la modération et la sécurité de la plateforme</li>
           </ul>
@@ -58,7 +60,8 @@ export default function Confidentialite() {
         <Section title="5. Destinataires des données">
           <p>
             Les données sont hébergées par Supabase (base de données) et Vercel (hébergement du site), et traitées
-            par Stripe pour les paiements et Resend pour l'envoi d'emails. Aucune donnée n'est vendue à des tiers.
+            par Stripe pour les paiements et Resend pour l'envoi d'emails. Les notifications, si vous les activez, passent
+            chiffrées par le service de votre navigateur (Google, Apple, Mozilla ou Microsoft). Aucune donnée n'est vendue à des tiers.
           </p>
         </Section>
 

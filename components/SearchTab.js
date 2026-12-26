@@ -2,6 +2,8 @@
 
 import { useState, useEffect } from 'react';
 import { createClient } from '@/lib/supabase-client';
+import { isVisibleNeed } from '@/lib/needs';
+import { useBlocage } from '@/lib/blocage';
 import { SPORTS, NIVEAUX, URGENCES, ROLE_LABELS } from '@/lib/constants';
 import { EmptyState, TextInput, Select, Field } from '@/components/ui';
 import { AppHero } from '@/components/app/blocks';
@@ -42,6 +44,7 @@ function needDetails(n) {
 export default function SearchTab({ user, viewerRole, showToast, onContact, onViewGallery, onOpenProfile }) {
   const supabase = createClient();
   const isClub = viewerRole === 'club';
+  const { hidden } = useBlocage();
   const [needs, setNeeds] = useState([]);
   const [players, setPlayers] = useState([]);
   const [playerSearches, setPlayerSearches] = useState([]);
@@ -74,19 +77,20 @@ export default function SearchTab({ user, viewerRole, showToast, onContact, onVi
           supabase.from('player_searches').select('*, profiles(nom, avatar_path)').order('created_at', { ascending: false }),
           supabase.from('staff_listings').select('*, profiles(nom, avatar_path)').order('created_at', { ascending: false }),
         ]);
-        setNeeds(n || []);
+        setNeeds((n || []).filter(isVisibleNeed));
         setPlayers(p || []);
         setPlayerSearches(ps || []);
         setStaff(s || []);
       } else {
-        const { data: n } = await supabase.from('club_needs').select('*, profiles(avatar_path)').order('created_at', { ascending: false });
-        const ownerIds = [...new Set((n || []).map((x) => x.owner_id))];
+        const { data } = await supabase.from('club_needs').select('*, profiles(avatar_path)').order('created_at', { ascending: false });
+        const n = (data || []).filter(isVisibleNeed);
+        const ownerIds = [...new Set(n.map((x) => x.owner_id))];
         let activeOwners = new Set();
         if (ownerIds.length > 0) {
           const { data: subs } = await supabase.from('subscriptions').select('owner_id, status').in('owner_id', ownerIds).eq('status', 'active');
           activeOwners = new Set((subs || []).map((s) => s.owner_id));
         }
-        const withFeatured = (n || []).map((x) => ({ ...x, _featured: activeOwners.has(x.owner_id) }));
+        const withFeatured = n.map((x) => ({ ...x, _featured: activeOwners.has(x.owner_id) }));
         withFeatured.sort((a, b) => (b._featured ? 1 : 0) - (a._featured ? 1 : 0));
         setNeeds(withFeatured);
 
@@ -122,7 +126,7 @@ export default function SearchTab({ user, viewerRole, showToast, onContact, onVi
   }));
 
   const applyCommonFilters = (list) => {
-    let out = withDistance(list);
+    let out = withDistance(list.filter((it) => !hidden.has(it.owner_id)));
     if (searchSport !== 'Tous') out = out.filter((it) => it.sport === searchSport);
     if (originCoords && rayon !== 'Toute la France') out = out.filter((it) => it._distance != null && it._distance <= rayon);
     out = out.sort((a, b) => {

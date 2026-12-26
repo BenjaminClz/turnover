@@ -9,6 +9,7 @@ import { ROLE_LABELS } from '@/lib/constants';
 import { SkeletonFeed } from '@/components/Skeleton';
 import { toWebImage, isHeicFile, isHeicPath, heicError } from '@/lib/heic';
 import HomeHero, { useHomeData, matchesMe } from '@/components/app/HomeHero';
+import { useBlocage } from '@/lib/blocage';
 import { NUMEROS } from '@/lib/constants';
 import { needTitle, needSub } from '@/lib/needs';
 
@@ -118,7 +119,10 @@ function MediaCarousel({ media, onDoubleTap, pop }) {
 
 export default function FeedTab({ user, profile, showToast, onContact, onViewGallery, onOpenProfile, onNavigate }) {
   const supabase = createClient();
-  const home = useHomeData(supabase, user, profile);
+  const { hidden } = useBlocage();
+  const homeData = useHomeData(supabase, user, profile);
+  const seen = (list) => list.filter((x) => !hidden.has(x.owner_id));
+  const home = { ...homeData, needs: seen(homeData.needs), players: seen(homeData.players) };
   const [posts, setPosts] = useState([]);
   const [likesByPost, setLikesByPost] = useState({});
   const [likersModal, setLikersModal] = useState(null); // { loading, users }
@@ -367,9 +371,9 @@ export default function FeedTab({ user, profile, showToast, onContact, onViewGal
     });
   };
 
-  const visiblePosts = feedTab === 'abonnements'
-    ? posts.filter((p) => followingIds.has(p.author_id) || p.author_id === user.id)
-    : posts;
+  const visiblePosts = posts.filter((p) => !hidden.has(p.author_id)
+    && (feedTab !== 'abonnements' || followingIds.has(p.author_id) || p.author_id === user.id));
+  const people = suggestions.filter((p) => !hidden.has(p.id));
   const canPublish = (composerText.trim() || mediaFiles.length > 0) && !publishing && !preparing;
 
   const isClub = profile?.role === 'club';
@@ -580,7 +584,7 @@ export default function FeedTab({ user, profile, showToast, onContact, onViewGal
 
                 {/* Commentaires : les 2 derniers, puis « Voir les N commentaires » */}
                 {(() => {
-                  const list = commentsByPost[post.id] || [];
+                  const list = (commentsByPost[post.id] || []).filter((c) => !hidden.has(c.author_id));
                   const showAll = allCommentsOpen[post.id];
                   const shown = showAll ? list : list.slice(-2);
                   const draft = commentDrafts[post.id] || '';
@@ -668,11 +672,11 @@ export default function FeedTab({ user, profile, showToast, onContact, onViewGal
           </section>
         )}
 
-        {suggestions.length > 0 && (
+        {people.length > 0 && (
           <section className="fd-sugg">
             <h2 className="tv-h3">À suivre</h2>
             <ul className="ta-list">
-              {suggestions.map((p) => {
+              {people.map((p) => {
                 const followed = followingIds.has(p.id);
                 return (
                   <li key={p.id} style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -708,7 +712,7 @@ export default function FeedTab({ user, profile, showToast, onContact, onViewGal
                 <div style={{ padding: 24, textAlign: 'center', color: C.muted, fontSize: 14 }}>Chargement…</div>
               ) : likersModal.users.length === 0 ? (
                 <div style={{ padding: 24, textAlign: 'center', color: C.muted, fontSize: 14 }}>Personne pour le moment.</div>
-              ) : likersModal.users.map((u) => (
+              ) : likersModal.users.filter((u) => !hidden.has(u.id)).map((u) => (
                 <button key={u.id} onClick={() => { setLikersModal(null); onOpenProfile(u.id); }} style={{ display: 'flex', alignItems: 'center', gap: 12, width: '100%', padding: '10px 16px', background: 'transparent', border: 'none', borderBottom: `1px solid ${C.line}`, cursor: 'pointer', textAlign: 'left', color: C.text }}>
                   <Avatar supabase={supabase} path={u.avatar_path} name={u.nom} size={36} />
                   <div>

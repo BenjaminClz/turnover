@@ -101,7 +101,7 @@ export function ToggleSwitch({ checked, onChange, ...props }) {
 export function Toast({ message }) {
   if (!message) return null;
   return (
-    <div role="status" style={{ position: 'fixed', bottom: 24, left: '50%', transform: 'translateX(-50%)', display: 'flex', alignItems: 'center', gap: 10, background: 'var(--surface-2)', color: C.text, border: `1px solid ${C.line}`, padding: '11px 16px', borderRadius: 8, fontWeight: 500, fontSize: 14, boxShadow: 'var(--shadow-pop)', zIndex: 100, maxWidth: '90vw', animation: 'tv-toast-in .2s ease' }}>
+    <div role="status" style={{ position: 'fixed', bottom: 24, left: '50%', transform: 'translateX(-50%)', display: 'flex', alignItems: 'center', gap: 10, background: 'var(--surface-2)', color: C.text, border: `1px solid ${C.line}`, padding: '11px 16px', borderRadius: 8, fontWeight: 500, fontSize: 14, boxShadow: 'var(--shadow-pop)', zIndex: 100, width: 'max-content', maxWidth: '90vw', animation: 'tv-toast-in .2s ease' }}>
       <span style={{ width: 7, height: 7, borderRadius: '50%', background: C.lime, flexShrink: 0 }} />
       {message}
     </div>

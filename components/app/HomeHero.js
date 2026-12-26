@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { NUMEROS, ROLE_ICONS, ROLE_LABELS } from '@/lib/constants';
-import { needTitle, needSub } from '@/lib/needs';
+import { needTitle, needSub, needStatus, isVisibleNeed } from '@/lib/needs';
 import { homePhoto } from '@/components/Photo';
 import { AppHero, LowerThird } from '@/components/app/blocks';
 
@@ -38,7 +38,7 @@ export function useHomeData(supabase, user, profile) {
           own,
           supabase.from('club_needs').select('*').order('created_at', { ascending: false }).limit(100),
         ]);
-        next = { listing: listing?.[0] || null, needs: needs || [], mine: [], players: [] };
+        next = { listing: listing?.[0] || null, needs: (needs || []).filter(isVisibleNeed), mine: [], players: [] };
       }
       if (active) setData({ loading: false, ...next });
     })();
@@ -58,6 +58,7 @@ export const matchesMe = (need, role, listing) => (
 export default function HomeHero({ profile, home, onNavigate }) {
   const role = profile?.role;
   const { loading, listing, mine, needs } = home;
+  const enLigne = mine.filter(isVisibleNeed);
   const prenom = role === 'club' ? profile?.nom : (profile?.prenom || (profile?.nom || '').split(' ')[0]);
 
   let lead = '\u00a0';
@@ -65,13 +66,17 @@ export default function HomeHero({ profile, home, onNavigate }) {
   const chercher = { label: 'Chercher un club', onClick: () => onNavigate('recherche') };
 
   if (!loading && role === 'club') {
-    lead = mine.length > 0
+    const aConfirmer = mine.filter((n) => needStatus(n) !== 'active').length;
+    lead = aConfirmer > 0
+      ? `${pluriel(aConfirmer, 'annonce est', 'annonces sont')} à confirmer dans ton espace.`
+      : mine.length > 0
       ? 'Les candidats t’écrivent directement dans Messages.'
       : 'Publie un poste pour recevoir des candidatures.';
     lower = {
-      n: mine.length,
-      title: mine.length > 1 ? 'Annonces en ligne' : mine.length === 1 ? 'Annonce en ligne' : 'Aucune annonce en ligne',
-      sub: mine.length > 0 ? [needTitle(mine[0]), needSub(mine[0])].filter(Boolean).join(', ') : 'Ton premier poste est gratuit',
+      n: enLigne.length,
+      title: enLigne.length > 1 ? 'Annonces en ligne' : enLigne.length === 1 ? 'Annonce en ligne' : 'Aucune annonce en ligne',
+      sub: enLigne.length > 0 ? [needTitle(enLigne[0]), needSub(enLigne[0])].filter(Boolean).join(', ')
+        : mine.length > 0 ? 'Remets la tienne en ligne en un clic' : 'Ton premier poste est gratuit',
       actions: [
         { label: mine.length > 0 ? 'Gérer mes annonces' : 'Publier un poste', onClick: () => onNavigate('club') },
         { label: 'Chercher un joueur', onClick: () => onNavigate('recherche') },

@@ -1,3 +1,5 @@
+import { SITE_URL } from '@/lib/site';
+
 export default function robots() {
   return {
     rules: {
@@ -6,7 +8,7 @@ export default function robots() {
       // Espace connecté, API et pages techniques : rien à indexer
       disallow: ['/app', '/api/', '/reset-password'],
     },
-    sitemap: 'https://turnover-sport.fr/sitemap.xml',
-    host: 'https://turnover-sport.fr',
+    sitemap: `${SITE_URL}/sitemap.xml`,
+    host: SITE_URL,
   };
 }

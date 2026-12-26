@@ -51,6 +51,7 @@ export default function SiteFooter() {
             <ul>
               <li><a href="/inscription">Créer un compte</a></li>
               <li><a href="/connexion">Se connecter</a></li>
+              <li><a href="/installer">Installer Turnover</a></li>
               <li><a href="mailto:turn-over@outlook.fr">Nous écrire</a></li>
             </ul>
           </div>

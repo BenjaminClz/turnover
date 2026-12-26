@@ -21,6 +21,7 @@ import NotificationsBell from '@/components/NotificationsBell';
 import UserMenu from '@/components/UserMenu';
 import AccountSettingsModal from '@/components/AccountSettingsModal';
 import ConfirmDialog from '@/components/ConfirmDialog';
+import AppSplash from '@/components/app/AppSplash';
 import { isProfileComplete } from '@/lib/profile-completion';
 import { cleanId, saveCandidature, readCandidature, clearCandidature } from '@/lib/candidature';
 import { describeNeed, needTitle } from '@/lib/needs';
@@ -46,19 +47,19 @@ const TAB_ICONS = {
 
 export default function AppPage() {
   return (
-    <Suspense fallback={<div style={{ minHeight: '100vh', background: 'var(--bg)' }} />}>
+    <Suspense fallback={<AppSplash />}>
       <AppPageInner />
     </Suspense>
   );
 }
 
 function AppPageInner() {
-  const { user, profile, loading, suspended } = useUser();
+  const { user, profile, loading, suspended, failed, retry } = useUser();
   const supabase = createClient();
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const tab = searchParams.get('tab');
+  const tabUrl = searchParams.get('tab');
   const profileUid = searchParams.get('uid');
   const setTab = (newTab, { replace = false } = {}) => {
     const method = replace ? 'replace' : 'push';
@@ -88,6 +89,8 @@ function AppPageInner() {
   }));
   const [candidature, setCandidature] = useState(null); // { contact, annonce, nom, contexte, poste, brouillon }
   const [arriveeTraitee, setArriveeTraitee] = useState(false);
+  // Sans onglet dans l'adresse : le fil, dès qu'on sait qu'aucune candidature n'est à reprendre
+  const tab = tabUrl || (arriveeTraitee ? 'actualites' : null);
   const arriveeLue = useRef(false);
 
   useEffect(() => {
@@ -111,11 +114,11 @@ function AppPageInner() {
   }, [profile, tab]);
 
   useEffect(() => {
-    if (profile && !tab && arriveeTraitee) {
+    if (profile && !tabUrl && arriveeTraitee) {
       // Accueil connecté : le fil, avec le bandeau de mon profil et les postes ouverts
       setTab('actualites', { replace: true });
     }
-  }, [profile, tab, arriveeTraitee]);
+  }, [profile, tabUrl, arriveeTraitee]);
 
   // Reprend une candidature commencée sur une page publique, ou ouvre la conversation d'un e-mail
   useEffect(() => {
@@ -129,7 +132,9 @@ function AppPageInner() {
       }
       const demande = arrivee.contact ? arrivee : readCandidature(user);
       if (!demande || demande.contact === user.id || !(await reprendreCandidature(demande))) setArriveeTraitee(true);
-    })();
+    })().catch(() => setArriveeTraitee(true));
+    // La candidature ne doit jamais empêcher d'ouvrir l'application
+    setTimeout(() => setArriveeTraitee(true), 8000);
   }, [user, profile]);
 
   useEffect(() => {
@@ -284,7 +289,7 @@ function AppPageInner() {
   }
 
   if (loading || !user || !profile || !tab) {
-    return <div style={{ minHeight: '100vh', background: 'var(--bg)' }} />;
+    return <AppSplash failed={failed} onRetry={retry} />;
   }
 
   const candidaturePrete = profile.role !== 'joueur' || isProfileComplete(myPlayerListing);

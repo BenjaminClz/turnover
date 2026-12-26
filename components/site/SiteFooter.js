@@ -15,7 +15,7 @@ function PhotoCredit() {
 }
 
 // Pied de page complet sur le site public, réduit dans l'application et les pages de compte
-const MINIMAL = ['/app', '/connexion', '/inscription', '/reset-password'];
+const MINIMAL = ['/app', '/connexion', '/inscription', '/reset-password', '/desabonnement'];
 
 export default function SiteFooter() {
   const path = usePathname() || '/';
